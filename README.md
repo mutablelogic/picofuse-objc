@@ -49,14 +49,14 @@ Graphics and Devices frameworks:
 A program links a framework other than Application with
 `picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
 it uses, and Devices brings Graphics with it: see [examples/bounce](examples/bounce). A window on a Mac or Linux
-needs SDL 2, which picofuse finds when it's built.
+needs SDL3, which picofuse finds when it's built.
 
 ### Mac
 
 Requirements:
 
 ```sh
-brew install cmake pkgconf gcc openssl@3 libusb
+brew install cmake pkgconf gcc openssl@3 libusb sdl3
 ```
 
 Install picofuse, then test and install this:
@@ -81,7 +81,7 @@ Requirements on Debian (tested with trixie), where `gobjc` is the Objective-C
 compiler for GCC:
 
 ```sh
-sudo apt install build-essential cmake git pkgconf gobjc libssl-dev libusb-1.0-0-dev
+sudo apt install build-essential cmake git pkgconf gobjc libssl-dev libusb-1.0-0-dev libsdl3-dev
 ```
 
 Install picofuse, then test and install this:
