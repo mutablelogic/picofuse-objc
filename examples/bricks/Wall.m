@@ -1,10 +1,5 @@
 #include "Wall.h"
 
-BOOL RectsIntersect(NXRect a, NXRect b) {
-  return a.origin.x < b.origin.x + b.size.width && b.origin.x < a.origin.x + a.size.width &&
-         a.origin.y < b.origin.y + b.size.height && b.origin.y < a.origin.y + a.size.height;
-}
-
 @implementation Wall
 
 - (id)initWithFrame:(NXRect)frame brickWidth:(uint16_t)width gap:(uint16_t)gap {
@@ -69,8 +64,8 @@ BOOL RectsIntersect(NXRect a, NXRect b) {
     NXColor *color = [colors objectAtIndex:row % [colors count]];
     for (uint8_t column = 0; column < _columns; column++) {
       NXRect brick = [self frameOfRow:row column:column];
-      if (_standing[row][column] && RectsIntersect(rect, brick)) {
-        [context fillRect:brick withColor:color];
+      if (_standing[row][column]) {
+        FillRectIn(context, brick, rect, color);
       }
     }
   }

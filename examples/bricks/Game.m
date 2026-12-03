@@ -164,9 +164,9 @@
   @synchronized(self) {
     [context fillRect:rect withColor:_background];
     [_wall drawRect:rect inContext:context colors:_colors];
-    [context fillRect:[_ball frame] withColor:_foreground];
+    FillRectIn(context, [_ball frame], rect, _foreground);
     if (_hovering) {
-      [context fillRect:_cursor withColor:_foreground];
+      FillRectIn(context, _cursor, rect, _foreground);
     }
   }
 }

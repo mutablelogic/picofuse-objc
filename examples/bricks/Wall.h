@@ -1,7 +1,7 @@
 // The wall: rows of bricks across the top of the display, each of which breaks when
 // the ball hits it, until there are none left and it's built again.
 #pragma once
-#include <Devices/Devices.h>
+#include "Geometry.h"
 
 #define WALL_ROWS 5
 #define WALL_COLUMNS_MAX 16
@@ -29,10 +29,7 @@
 // YES with where it was, and its row, or NO if there's none there
 - (BOOL)breakBrickIn:(NXRect)rect frame:(NXRect *)frame row:(uint8_t *)row;
 
-// Draws the bricks standing in a rectangle, each row in its color
+// Draws the parts of the bricks standing in a rectangle, each row in its color
 - (void)drawRect:(NXRect)rect inContext:(NXGraphicsContext *)context colors:(NXArray *)colors;
 
 @end
-
-// YES if two rectangles overlap
-BOOL RectsIntersect(NXRect a, NXRect b);
