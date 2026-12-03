@@ -3,8 +3,9 @@
 // on Linux without a window system (drm), a Pimoroni Presto at 480x480 and 200 MHz,
 // whose touchscreen drags it (presto), a Pimoroni Pico Display Pack (picodisplay114) or
 // Inky Pack (inkypack), or one of Waveshare's e-paper HATs on a Raspberry Pi
-// (waveshare75hd, or waveshare97, with --vcom from its cable). On a host without one,
-// it's a window, or else the whole screen, or the one --display names, sdl or drm.
+// (waveshare750-mono, or waveshare970-gray4 or waveshare970-mono, whose partial
+// refreshes are in grays or black and white, with --vcom from its cable). On a host
+// without one, it's a window, or else the whole screen, or the one --display names, sdl or drm.
 // Only the square's old and new places are drawn each time it moves, which on e-paper
 // are partial refreshes, black on white, and on a Display Pack, its LED changes color
 // each time the square bounces. In a window, clicking or dragging moves the square to
@@ -18,6 +19,14 @@
 // It runs a worker on every core, so it's moved, dragged and drawn at once, and the
 // watchdog, where there's one, resets it if the run loop stops.
 #include <Devices/Devices.h>
+
+// Waveshare's 9.7inch HAT, with partial refreshes in grays, or in black and white
+#define PICO_DISPLAY_WAVESHARE970 (PICO_DISPLAY_WAVESHARE970_GRAY4 || PICO_DISPLAY_WAVESHARE970_MONO)
+#if PICO_DISPLAY_WAVESHARE970_MONO
+#define WAVESHARE970_FAST YES
+#else
+#define WAVESHARE970_FAST NO
+#endif
 
 #define SQUARE 24
 #define SPEED 0.15f  // pixels a millisecond, across and down
@@ -59,7 +68,7 @@
 #if PICO_DISPLAY_SDL && PICO_DISPLAY_DRM
   [flags appendObject:[NXArgument argumentWithName:@"display" short:@"d" default:@""]];
 #endif
-#if PICO_DISPLAY_WAVESHARE97
+#if PICO_DISPLAY_WAVESHARE970
   [flags appendObject:[NXArgument argumentWithName:@"vcom"
                                              short:nil
                                            default:[NXNumber numberWithUnsignedInt16:0]]];
@@ -94,16 +103,16 @@
 #define NO_DISPLAY "Can't find a Pimoroni Pico Display Pack: is one fitted?"
 #elif PICO_DISPLAY_INKYPACK
 #define NO_DISPLAY "Can't find a Pimoroni Pico Inky Pack: is one fitted?"
-#elif PICO_DISPLAY_WAVESHARE75HD || PICO_DISPLAY_WAVESHARE97
+#elif PICO_DISPLAY_WAVESHARE750_MONO || PICO_DISPLAY_WAVESHARE970
 #define NO_DISPLAY NO_HAT
 #else
-#error "PICO_DISPLAY isn't sdl, drm, presto, picodisplay114, inkypack, waveshare75hd or waveshare97"
+#error "PICO_DISPLAY isn't sdl, drm, presto, picodisplay114, inkypack, waveshare750-mono, waveshare970-gray4 or waveshare970-mono"
 #endif
 
 // Partial refreshes between full ones, on e-paper, which clear what's left behind, and
 // its colors: black on white, which its fast partial refreshes draw as they are
 #define PARTIAL 20
-#if PICO_DISPLAY_INKYPACK || PICO_DISPLAY_WAVESHARE75HD || PICO_DISPLAY_WAVESHARE97
+#if PICO_DISPLAY_INKYPACK || PICO_DISPLAY_WAVESHARE750_MONO || PICO_DISPLAY_WAVESHARE970
 #define BACKGROUND @"#FFFFFF"
 #define FOREGROUND @"#000000"
 #else
@@ -150,13 +159,13 @@
   return [PimoroniInkyPack inkyPackWithRotation:rotation
                                           speed:PimoroniInkyPackSpeedTurbo
                                         partial:PARTIAL];
-#elif PICO_DISPLAY_WAVESHARE75HD
+#elif PICO_DISPLAY_WAVESHARE750_MONO
   return [WaveshareEPaper75HD displayWithRotation:rotation partial:PARTIAL];
-#elif PICO_DISPLAY_WAVESHARE97
+#elif PICO_DISPLAY_WAVESHARE970
   return [WaveshareEPaper97 displayWithVCOM:(uint16_t)[[flags objectForKey:@"vcom"] unsignedInt32Value]
                                    rotation:rotation
                                     partial:PARTIAL
-                                       fast:YES];
+                                       fast:WAVESHARE970_FAST];
 #else
   return nil; // a host's, which isn't the one --display names
 #endif
