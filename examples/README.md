@@ -1,11 +1,11 @@
 # Examples
 
-Small programs using the Application framework, and the Devices framework for bounce, built against an installation of picofuse and picofuse-objc. They're installed with it, in `examples`, such as `/opt/picofuse/examples`.
+Small programs using the Application framework, and the Devices framework for bricks, built against an installation of picofuse and picofuse-objc. They're installed with it, in `examples`, such as `/opt/picofuse/examples`.
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
 | [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
-| [bounce](bounce) | Bounces a square around a display until it's interrupted. In a window, a click moves it, and Escape or closing the window quits | Yes, in a window | Yes, in a window, or on the whole screen without a window system | A Pimoroni Pico Display Pack |
+| [bricks](bricks) | A ball breaks bricks on a display until it's interrupted, and the wall's built again once they're gone. Dragging moves the ball, and Escape or closing the window quits | Yes, in a window | Yes, in a window, on the whole screen without a window system, or on a Waveshare e-paper HAT | A Pimoroni Pico Display Pack, Inky Pack or Presto |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
 | [userbutton](userbutton) | Prints when the user button is pressed or released | No button | No button | Only boards with a button, such as the Presto and the Pimoroni LiPo |
@@ -45,7 +45,7 @@ For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build
     -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
-bounce in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bounce, so build the others one by one.
+bricks in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bricks, so build the others one by one.
 
 The examples in an installation are built against that installation, wherever it was unpacked. Copied elsewhere, they're built against `/opt/picofuse`, unless `-D PICOFUSE_PREFIX` names another. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
 
