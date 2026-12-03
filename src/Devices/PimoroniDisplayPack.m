@@ -12,9 +12,20 @@
   return [[[self alloc] initWithRotation:rotation] autorelease];
 }
 
-// The pack owns its display, so it's freed with the pack
++ (PimoroniDisplayPack *)displayPackWithSize:(PimoroniDisplayPackSize)size
+                                    rotation:(uint16_t)rotation {
+  return [[[self alloc] initWithSize:size rotation:rotation] autorelease];
+}
+
 - (id)initWithRotation:(uint16_t)rotation {
-  dev_picodisplay_t *pack = dev_picodisplay_init(rotation);
+  return [self initWithSize:PimoroniDisplayPack114 rotation:rotation];
+}
+
+// The pack owns its display, so it's freed with the pack
+- (id)initWithSize:(PimoroniDisplayPackSize)size rotation:(uint16_t)rotation {
+  dev_picodisplay_t *pack = size == PimoroniDisplayPack28 ? dev_picodisplay28_init(rotation)
+                            : size == PimoroniDisplayPack114 ? dev_picodisplay_init(rotation)
+                                                             : NULL;
   _pack = pack;
   return [super initWithDisplay:dev_picodisplay_display(pack)];
 }

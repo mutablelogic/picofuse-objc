@@ -6,7 +6,17 @@
 #include <Graphics/NXDisplay.h>
 
 /**
- * @brief Pimoroni's Pico Display Pack (1.14"), on a Pico: a 135x240 color display.
+ * @brief The sizes of Pico Display Pack.
+ * @ingroup Devices
+ */
+typedef enum {
+  PimoroniDisplayPack114 = 0, ///< The 1.14", 135x240
+  PimoroniDisplayPack28,      ///< The 2.8", 240x320
+} PimoroniDisplayPackSize;
+
+/**
+ * @brief Pimoroni's Pico Display Pack, 1.14" or 2.8", on a Pico: a 135x240 or 240x320
+ * color display.
  * @ingroup Devices
  *
  * Its backlight is on, and its RGB LED off, when it's made, and both can be changed
@@ -21,21 +31,34 @@
 }
 
 /**
- * @brief Returns the pack, in landscape, 240x135, or nil if it isn't a Pico, or its
+ * @brief Returns the 1.14" pack, in landscape, 240x135, or nil if it isn't a Pico, or its
  * pins are in use.
  */
 + (PimoroniDisplayPack *)displayPack;
 
 /**
- * @brief Returns the pack at a rotation, in degrees clockwise from portrait: 0, 90,
- * 180 or 270. 90 and 270 are landscape.
+ * @brief Returns the 1.14" pack at a rotation, in degrees clockwise from portrait: 0,
+ * 90, 180 or 270. 90 and 270 are landscape.
  */
 + (PimoroniDisplayPack *)displayPackWithRotation:(uint16_t)rotation;
 
 /**
- * @brief Initializes the pack at a rotation, as +displayPackWithRotation:.
+ * @brief Returns a pack of a size at a rotation, in degrees clockwise from portrait: 0,
+ * 90, 180 or 270. 90 and 270 are landscape: 240x135 for the 1.14", and 320x240 for the
+ * 2.8".
+ */
++ (PimoroniDisplayPack *)displayPackWithSize:(PimoroniDisplayPackSize)size
+                                    rotation:(uint16_t)rotation;
+
+/**
+ * @brief Initializes the 1.14" pack at a rotation, as +displayPackWithRotation:.
  */
 - (id)initWithRotation:(uint16_t)rotation;
+
+/**
+ * @brief Initializes a pack of a size at a rotation, as +displayPackWithSize:rotation:.
+ */
+- (id)initWithSize:(PimoroniDisplayPackSize)size rotation:(uint16_t)rotation;
 
 /**
  * @brief Returns its RGB LED, which can be colored and dimmed. The light retains the

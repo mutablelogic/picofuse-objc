@@ -698,8 +698,8 @@ endif()
 # from each .m in it, linked with the frameworks its CMakeLists.txt names with
 # FRAMEWORKS. Installed, they're built from the installation too, for a release (see
 # .github/workflows/build.yaml). On a host, helloworld runs. Each is built in examples/
-# of the build directory, by its own name, such as build/examples/bounce. One with a
-# definitions.cmake is compiled with the EXAMPLE_DEFINITIONS it sets, such as bounce's
+# of the build directory, by its own name, such as build/examples/bricks. One with a
+# definitions.cmake is compiled with the EXAMPLE_DEFINITIONS it sets, such as bricks'
 # display (PICO_DISPLAY).
 # They're found again, and each CMakeLists.txt read again, when either changes.
 file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true

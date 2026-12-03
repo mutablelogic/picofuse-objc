@@ -20,7 +20,7 @@ include("${PICOFUSE_PREFIX}/cmake/picofuse_objc.cmake")
 project(examples C)
 
 add_subdirectory(blink)
-add_subdirectory(bounce)
+add_subdirectory(bricks)
 add_subdirectory(helloworld)
 add_subdirectory(temperature)
 add_subdirectory(userbutton)
