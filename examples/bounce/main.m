@@ -110,14 +110,17 @@
 #endif
 
 // Partial refreshes between full ones, on e-paper, which clear what's left behind, and
-// its colors: black on white, which its fast partial refreshes draw as they are
+// its colors, and a mouse's pointer's: black on white, which its fast partial
+// refreshes draw as they are
 #define PARTIAL 20
 #if PICO_DISPLAY_INKYPACK || PICO_DISPLAY_WAVESHARE750_MONO || PICO_DISPLAY_WAVESHARE970
 #define BACKGROUND @"#FFFFFF"
 #define FOREGROUND @"#000000"
+#define CURSOR_COLOR @"#000000"
 #else
 #define BACKGROUND @"#203040"
 #define FOREGROUND @"#FF8000"
+#define CURSOR_COLOR @"#FFFFFF"
 #endif
 
 // The display it's built for, which is all that's linked, with its own keyboard and
@@ -282,7 +285,7 @@ static BOOL _bounce(float *position, float *velocity, float limit) {
   [context fillRect:rect withColor:[NXColor colorWithHex:BACKGROUND]];
   [context fillRect:square withColor:[NXColor colorWithHex:FOREGROUND]];
   if (hovering) {
-    [context fillRect:cursor withColor:[NXColor whiteColor]];
+    [context fillRect:cursor withColor:[NXColor colorWithHex:CURSOR_COLOR]];
   }
 }
 
