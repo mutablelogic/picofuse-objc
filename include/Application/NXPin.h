@@ -107,7 +107,6 @@ typedef enum {
   id _target;            ///< Retained
   SEL _selector;         ///< Has the input as its argument
   void *_device;         ///< The HID device while it's attached, or NULL
-  void *_gpio;           ///< The pin while it's attached and not debounced, or NULL
   uint16_t _attachment;  ///< Which attachment it's in, which its HID events carry
   BOOL _userButton;      ///< YES for the board's user button
   BOOL _undebounced;     ///< YES if it isn't debounced
