@@ -8,6 +8,8 @@ add_library(${NAME} STATIC
     PimoroniDisplayPack.m
     PimoroniInkyPack.m
     PimoroniPresto.m
+    WaveshareEPaper75HD.m
+    WaveshareEPaper97.m
     LinuxInput.m
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)

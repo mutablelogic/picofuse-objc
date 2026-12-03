@@ -48,7 +48,8 @@ Graphics and Devices frameworks:
 
 A program links a framework other than Application with
 `picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
-it uses, and Devices brings Graphics with it: see [examples/bounce](examples/bounce). A window on a Mac or Linux
+it uses, and Devices brings Graphics with it: see [examples/bounce](examples/bounce),
+whose display `PICO_DISPLAY` names, as for picofuse's tests. A window on a Mac or Linux
 needs SDL3, which picofuse finds when it's built.
 
 ### Mac

@@ -1,4 +1,4 @@
-# Bounces a square around a display until it's interrupted, the one BOUNCE_DISPLAY
+# Bounces a square around a display until it's interrupted, the one PICO_DISPLAY
 # names, which is all that's linked. Built as examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)
 

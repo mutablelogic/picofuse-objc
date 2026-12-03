@@ -4,11 +4,11 @@
  * @defgroup Devices Devices Framework
  * @ingroup objc
  *
- * A class for each device, named after it: displays, such as SDLWindow, DRMDisplay and
- * Pimoroni's boards and packs, which are NXDisplays, and inputs, such as LinuxInput,
- * which send NXKeyEvents and NXMoveEvents. Each is a file of its own, so a program only
- * links the devices it uses, and their drivers. It includes the Graphics and Application
- * frameworks.
+ * A class for each device, named after it: displays, such as SDLWindow, DRMDisplay,
+ * Pimoroni's boards and packs and Waveshare's e-paper HATs, which are NXDisplays, and
+ * inputs, such as LinuxInput, which send NXKeyEvents and NXMoveEvents. Each is a file of
+ * its own, so a program only links the devices it uses, and their drivers. It includes
+ * the Graphics and Application frameworks.
  */
 #pragma once
 #include <Application/Application.h>
@@ -21,6 +21,8 @@
 #include "PimoroniDisplayPack.h"
 #include "PimoroniInkyPack.h"
 #include "PimoroniPresto.h"
+#include "WaveshareEPaper75HD.h"
+#include "WaveshareEPaper97.h"
 #include "LinuxInput.h"
 
 #endif
