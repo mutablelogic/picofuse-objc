@@ -11,9 +11,22 @@
   return [[[self alloc] initWithRotation:rotation] autorelease];
 }
 
-// The pack owns its display, so it's freed with the pack
++ (PimoroniInkyPack *)inkyPackWithRotation:(uint16_t)rotation
+                                     speed:(PimoroniInkyPackSpeed)speed
+                                   partial:(uint8_t)partial {
+  return [[[self alloc] initWithRotation:rotation speed:speed partial:partial] autorelease];
+}
+
 - (id)initWithRotation:(uint16_t)rotation {
-  dev_uc8151_config_t config = {.rotation = rotation};
+  return [self initWithRotation:rotation speed:PimoroniInkyPackSpeedDefault partial:0];
+}
+
+// The pack owns its display, so it's freed with the pack
+- (id)initWithRotation:(uint16_t)rotation
+                 speed:(PimoroniInkyPackSpeed)speed
+               partial:(uint8_t)partial {
+  dev_uc8151_config_t config = {
+      .rotation = rotation, .speed = (dev_uc8151_speed_t)speed, .partial = partial};
   dev_inkypack_t *pack = dev_inkypack_init(&config);
   _pack = pack;
   return [super initWithDisplay:dev_inkypack_display(pack)];

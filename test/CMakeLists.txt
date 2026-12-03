@@ -593,6 +593,13 @@ objc_test(devices_001
     LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
 )
 
+# WaveshareEPaper75HD and WaveshareEPaper97: Waveshare's e-paper HATs, where there's
+# SPI0 on Linux, and neither elsewhere
+objc_test(devices_003
+    devices_003/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
+)
+
 # NXDisplay and NXGraphicsContext: drawing on a hidden SDL window, where there's SDL
 objc_test(graphics_001
     graphics_001/main.m
@@ -693,7 +700,7 @@ endif()
 # .github/workflows/build.yaml). On a host, helloworld runs. Each is built in examples/
 # of the build directory, by its own name, such as build/examples/bounce. One with a
 # definitions.cmake is compiled with the EXAMPLE_DEFINITIONS it sets, such as bounce's
-# display (BOUNCE_DISPLAY).
+# display (PICO_DISPLAY).
 # They're found again, and each CMakeLists.txt read again, when either changes.
 file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
      RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)

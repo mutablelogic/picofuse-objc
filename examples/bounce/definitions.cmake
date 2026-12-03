@@ -1,21 +1,32 @@
-# bounce's display, which is all that's linked: sdl, a window on a Mac or Linux; drm,
-# the whole screen on Linux without a window system; presto, a Pimoroni Presto at
-# 480x480 and 200 MHz; or displaypack, a Pimoroni Pico Display Pack. By default, a
-# window on a host, a Presto on its own board, and a Display Pack on any other. Read
-# by CMakeLists.txt here, and by the build's tests, which build every example, and
-# which compile it with EXAMPLE_DEFINITIONS.
-set(_bounce_displays sdl drm presto displaypack)
-if(PICO_BOARD STREQUAL "pimoroni_presto")
-    set(_bounce_display presto)
-elseif(PICO_BOARD)
-    set(_bounce_display displaypack)
+# bounce's display, which is all that's linked, as PICO_DISPLAY names it, with
+# picofuse's names: presto, picodisplay114 or inkypack on a board, and waveshare75hd,
+# waveshare97, sdl or drm on a host. Without one, it's a Presto on its own board, a
+# Pico Display Pack on any other, and on a host both a window and the whole screen,
+# which --display chooses between. Read by CMakeLists.txt here, and by the build's
+# tests, which build every example, and which compile it with EXAMPLE_DEFINITIONS: a
+# PICO_DISPLAY_<NAME> for each.
+if(PICO_BOARD)
+    set(_bounce_displays presto picodisplay114 inkypack)
 else()
-    set(_bounce_display sdl)
+    set(_bounce_displays waveshare75hd waveshare97 sdl drm)
 endif()
-set(BOUNCE_DISPLAY "${_bounce_display}" CACHE STRING "bounce's display: ${_bounce_displays}")
-set_property(CACHE BOUNCE_DISPLAY PROPERTY STRINGS ${_bounce_displays})
-if(NOT BOUNCE_DISPLAY IN_LIST _bounce_displays)
-    message(FATAL_ERROR "BOUNCE_DISPLAY is ${BOUNCE_DISPLAY}, not one of: ${_bounce_displays}")
+set(PICO_DISPLAY "" CACHE STRING "The display attached, which bounce uses")
+if(PICO_DISPLAY STREQUAL "")
+    if(PICO_BOARD STREQUAL "pimoroni_presto")
+        set(_bounce_display presto)
+    elseif(PICO_BOARD)
+        set(_bounce_display picodisplay114)
+    else()
+        set(_bounce_display sdl drm)
+    endif()
+elseif(PICO_DISPLAY IN_LIST _bounce_displays)
+    set(_bounce_display ${PICO_DISPLAY})
+else()
+    list(JOIN _bounce_displays ", " _bounce_displays)
+    message(FATAL_ERROR "bounce: PICO_DISPLAY is ${PICO_DISPLAY}, not one of ${_bounce_displays}")
 endif()
-string(TOUPPER "${BOUNCE_DISPLAY}" _bounce_display)
-set(EXAMPLE_DEFINITIONS BOUNCE_DISPLAY_${_bounce_display}=1)
+set(EXAMPLE_DEFINITIONS)
+foreach(_display IN LISTS _bounce_display)
+    string(TOUPPER "${_display}" _display)
+    list(APPEND EXAMPLE_DEFINITIONS PICO_DISPLAY_${_display}=1)
+endforeach()
