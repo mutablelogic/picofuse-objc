@@ -27,6 +27,14 @@
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset;
 
 /**
+ * @brief Called on worker 0 when the application starts, as
+ * -applicationDidStart:watchdogReset: is, which is called instead if the delegate has
+ * both.
+ * @param application The application.
+ */
+- (void)applicationDidStart:(NXApplication *)application;
+
+/**
  * @brief Called on the thread which ran the application, once it has been terminated,
  * every event which was posted has been dispatched, and every worker has finished.
  * @param application The application.

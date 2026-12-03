@@ -162,6 +162,20 @@ static uint16_t attachments = 0;
   return attached;
 }
 
+- (BOOL)isDebounced {
+  BOOL debounced;
+  @synchronized(self) {
+    debounced = !_undebounced;
+  }
+  return debounced;
+}
+
+- (void)setDebounced:(BOOL)debounced {
+  @synchronized(self) {
+    _undebounced = !debounced;
+  }
+}
+
 - (BOOL)boolValue {
   BOOL value = NO;
   @synchronized(self) {
@@ -186,15 +200,15 @@ static uint16_t attachments = 0;
         attachments = attachments == UINT16_MAX ? 1 : attachments + 1;
         _attachment = attachments;
       }
-      if (_userButton) {
-        _device = hid_register_user_button(hid, _attachment, NULL);
-      } else if (_pull == NXPinPullUp) {
-        _device = hid_register_gpio_pullup(hid, _bank, _pin, _attachment, false, NULL);
-      } else if (_pull == NXPinPullDown) {
-        _device = hid_register_gpio_pulldown(hid, _bank, _pin, _attachment, false, NULL);
-      } else {
-        _device = hid_register_gpio_input(hid, _bank, _pin, _attachment, NULL);
-      }
+      hid_gpio_config_t config = {
+          .bank = _bank,
+          .mode = _pull == NXPinPullUp     ? hw_gpio_pullup
+                  : _pull == NXPinPullDown ? hw_gpio_pulldown
+                                           : hw_gpio_input,
+          .debounce_ms = _undebounced ? HID_GPIO_DEBOUNCE_NONE : 0,
+      };
+      _device = _userButton ? hid_register_user_button(hid, _attachment, &config, NULL)
+                            : hid_register_gpio(hid, _pin, _attachment, &config, NULL);
     }
     attached = _device != NULL;
   }

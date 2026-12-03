@@ -202,10 +202,15 @@ static size_t index_of(NXArray *array, id object) {
     }
   }
   (void)failed; // released with the pool, outside the lock
+  // The delegate's method with the watchdog's reset if it has it, or else the one without
   SEL selector = @selector(applicationDidStart:watchdogReset:);
+  SEL plain = @selector(applicationDidStart:);
   if (_delegate != nil && class_respondsToSelector(object_getClass(_delegate), selector)) {
     void (*imp)(void) = (void (*)(void))objc_msg_lookup(_delegate, selector);
     ((void (*)(id, SEL, id, BOOL))imp)(_delegate, selector, self, _watchdogReset);
+  } else if (_delegate != nil && class_respondsToSelector(object_getClass(_delegate), plain)) {
+    void (*imp)(void) = (void (*)(void))objc_msg_lookup(_delegate, plain);
+    ((void (*)(id, SEL, id))imp)(_delegate, plain, self);
   }
 }
 

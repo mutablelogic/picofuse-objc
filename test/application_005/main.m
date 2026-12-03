@@ -1,8 +1,9 @@
 // NXDigitalOutput and NXDigitalInput: an output driven high and low, and inputs pulled
-// up and down, attached to the application. Where there's no GPIO, as on a Mac or in a
-// container, there are no outputs, and inputs don't attach. If the output is wired to
-// the pulled-up input, such as GPIO17 to GPIO27 on a Raspberry Pi, the input sends its
-// message each time the output changes.
+// up and down, attached to the application, the pulled-up one not debounced. Where
+// there's no GPIO, as on a Mac or in a container, there are no outputs, and inputs don't
+// attach. If the output is wired to the pulled-up input, such as GPIO17 to GPIO27 on a
+// Raspberry Pi, the input sends its message each time the output changes, which is more
+// often than a debounced one could.
 #include <Application/Application.h>
 #include <picofuse/hw.h>
 #include <test/test.h>
@@ -58,7 +59,7 @@
     [changes setUnsignedInt32Value:0];
   }
   if ([toggles unsignedInt32Value] == CHANGES) {
-    // Every change has been seen, which is after the debounce
+    // Every change has been seen
     test_assert([changes unsignedInt32Value] == CHANGES);
     [timer invalidate];
     [[NXApplication sharedApplication] terminateWithStatus:0];
@@ -89,8 +90,8 @@
     return;
   }
 
-  // Toggled less often than it's debounced, and each change is a message
-  test_assert([[NXTimer timerWithInterval:100 * NXMillisecond
+  // Toggled more often than a debounced input would see, and each change is a message
+  test_assert([[NXTimer timerWithInterval:10 * NXMillisecond
                                   repeats:YES
                                    target:self
                                  selector:@selector(toggle:)] schedule]);
@@ -142,6 +143,9 @@ test_main(0) {
                                       selector:@selector(changed:)];
   test_assert(watcher->up != nil && watcher->down != nil);
   test_assert(![watcher->up isAttached] && ![watcher->up boolValue]);
+  test_assert([watcher->up isDebounced]);
+  [watcher->up setDebounced:NO];
+  test_assert(![watcher->up isDebounced] && [watcher->down isDebounced]);
   NXApplication *application = [NXApplication sharedApplication];
   test_assert([application attachEventSource:watcher->up]);
   test_assert([application attachEventSource:watcher->down]);
