@@ -1,4 +1,4 @@
-#include "HelloWorld.m"
+#include "HelloWorld.h"
 #include <Application/Application.h>
 
 // Bootstrap the application, with stdio over USB on the pico

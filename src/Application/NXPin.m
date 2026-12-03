@@ -85,11 +85,27 @@
 // NXDigitalInput
 
 @interface NXDigitalInput (Private) <NXEventSourcePrivate>
+- (void)attachEdgesToHID:(hid_t *)hid;
 @end
 
 // Numbers each attachment, which its events carry as their keycode, so those from one
 // before can't be taken for this one's
 static uint16_t attachments = 0;
+
+// An input which isn't debounced: each edge of its pin is a keycode event of its HID
+// device, whose userdata is the attachment. Called in an interrupt on a Pico, or on a
+// thread of the pin's own, so it only queues them.
+static void _edge(hw_gpio_t *gpio, hw_gpio_event_t event, void *userdata) {
+  (void)gpio;
+  hid_device_t *device = userdata;
+  uint16_t keycode = (uint16_t)(uintptr_t)hid_device_userdata(device);
+  if (event & hw_gpio_rising) {
+    hid_event_queue_keycode(device, hid_state_on, keycode);
+  }
+  if (event & hw_gpio_falling) {
+    hid_event_queue_keycode(device, hid_state_off, keycode);
+  }
+}
 
 @implementation NXDigitalInput
 
@@ -162,11 +178,25 @@ static uint16_t attachments = 0;
   return attached;
 }
 
+- (BOOL)isDebounced {
+  BOOL debounced;
+  @synchronized(self) {
+    debounced = !_undebounced;
+  }
+  return debounced;
+}
+
+- (void)setDebounced:(BOOL)debounced {
+  @synchronized(self) {
+    _undebounced = !debounced;
+  }
+}
+
 - (BOOL)boolValue {
   BOOL value = NO;
   @synchronized(self) {
     if (_device != NULL) {
-      hw_gpio_t *gpio = hid_device_handle(_device);
+      hw_gpio_t *gpio = _gpio != NULL ? _gpio : hid_device_handle(_device);
       value = gpio != NULL && hw_gpio_get(gpio);
     }
   }
@@ -186,7 +216,9 @@ static uint16_t attachments = 0;
         attachments = attachments == UINT16_MAX ? 1 : attachments + 1;
         _attachment = attachments;
       }
-      if (_userButton) {
+      if (_undebounced) {
+        [self attachEdgesToHID:hid];
+      } else if (_userButton) {
         _device = hid_register_user_button(hid, _attachment, NULL);
       } else if (_pull == NXPinPullUp) {
         _device = hid_register_gpio_pullup(hid, _bank, _pin, _attachment, false, NULL);
@@ -201,8 +233,39 @@ static uint16_t attachments = 0;
   return attached;
 }
 
+// The pin, and a HID device of its own for its edges, which aren't debounced
+- (void)attachEdgesToHID:(hid_t *)hid {
+  hw_gpio_mode_t mode = _pull == NXPinPullUp     ? hw_gpio_pullup
+                        : _pull == NXPinPullDown ? hw_gpio_pulldown
+                                                 : hw_gpio_input;
+  hw_gpio_t *gpio = _userButton ? hw_gpio_init_userbutton() : hw_gpio_init(_bank, _pin, mode);
+  if (gpio == NULL) {
+    return;
+  }
+  uint32_t id = ((uint32_t)_bank << 16) | (uint32_t)_pin;
+  hid_device_t *device = hid_register(hid, "gpio-edges", id, hid_type_other, hid_class_unknown,
+                                      0, (void *)(uintptr_t)_attachment,
+                                      (hid_device_callbacks_t){0});
+  if (device == NULL) {
+    hw_gpio_deinit(gpio);
+    return;
+  }
+  if (!hw_gpio_set_callback(gpio, _edge, device)) {
+    hw_gpio_deinit(gpio);
+    hid_deregister(hid, device);
+    return;
+  }
+  _gpio = gpio;
+  _device = device;
+}
+
 - (void)detachFromHID:(hid_t *)hid {
   @synchronized(self) {
+    // The pin's first, which stops its callback, so no more of its edges are queued
+    if (_gpio != NULL) {
+      hw_gpio_deinit(_gpio);
+      _gpio = NULL;
+    }
     if (_device != NULL) {
       hid_deregister(hid, _device);
       _device = NULL;

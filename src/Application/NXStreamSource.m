@@ -138,7 +138,7 @@ static void send(id target, SEL selector, NXStream *stream) {
   if (![self ownsEvent:event]) {
     return;
   }
-  sys_iostream_event_t events = event->data.iostream.events;
+  sys_iostream_mode_t events = event->data.iostream.events;
   [self retain];
   if ((events & sys_iostream_event_read) && _readable != NULL) {
     send(_target, _readable, _stream);

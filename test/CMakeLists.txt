@@ -687,12 +687,13 @@ endif()
 
 # The examples, each built from its source against this build's frameworks, as it
 # isn't otherwise built until it's installed, so an example which doesn't build any
-# more fails the build. Each one is in a directory of examples/ of its own, and is linked
-# with the frameworks its CMakeLists.txt names with FRAMEWORKS. Installed, they're built
-# from the installation too, for a release (see .github/workflows/build.yaml). On a
-# host, helloworld runs. Each is built in examples/ of the build directory, by its own
-# name, such as build/examples/bounce. One with a definitions.cmake is compiled with
-# the EXAMPLE_DEFINITIONS it sets, such as bounce's display (BOUNCE_DISPLAY).
+# more fails the build. Each one is in a directory of examples/ of its own, and is built
+# from each .m in it, linked with the frameworks its CMakeLists.txt names with
+# FRAMEWORKS. Installed, they're built from the installation too, for a release (see
+# .github/workflows/build.yaml). On a host, helloworld runs. Each is built in examples/
+# of the build directory, by its own name, such as build/examples/bounce. One with a
+# definitions.cmake is compiled with the EXAMPLE_DEFINITIONS it sets, such as bounce's
+# display (BOUNCE_DISPLAY).
 # They're found again, and each CMakeLists.txt read again, when either changes.
 file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
      RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)
@@ -711,7 +712,8 @@ foreach(_example IN LISTS _examples)
             list(APPEND _libraries picofuse-objc-${_framework})
         endforeach()
     endif()
-    objc_executable(example_${_example} ${_dir}/main.m LIBRARIES ${_libraries})
+    file(GLOB _sources CONFIGURE_DEPENDS ${_dir}/*.m)
+    objc_executable(example_${_example} ${_sources} LIBRARIES ${_libraries})
     set_target_properties(example_${_example} PROPERTIES
         OUTPUT_NAME ${_example}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples)

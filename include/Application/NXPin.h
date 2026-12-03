@@ -91,9 +91,13 @@ typedef enum {
  * changes, as an event source of the application.
  * @ingroup Application
  *
- * It's a GPIO device of picofuse's HID, which debounces it, while it's attached with
+ * It's a GPIO device of picofuse's HID while it's attached with
  * -[NXApplication attachEventSource:], and it can only be read then. The message is sent
  * on any of the run loop's workers, with the input as its argument.
+ *
+ * It's debounced, so a change within 20ms of the last is ignored, as for a button. One
+ * which isn't (see -setDebounced:) sends its message for every edge, as for a signal
+ * from a chip, such as a sensor's or a display's.
  *
  * \headerfile NXPin.h Application/Application.h
  */
@@ -103,8 +107,10 @@ typedef enum {
   id _target;            ///< Retained
   SEL _selector;         ///< Has the input as its argument
   void *_device;         ///< The HID device while it's attached, or NULL
+  void *_gpio;           ///< The pin while it's attached and not debounced, or NULL
   uint16_t _attachment;  ///< Which attachment it's in, which its HID events carry
   BOOL _userButton;      ///< YES for the board's user button
+  BOOL _undebounced;     ///< YES if it isn't debounced
 }
 
 /**
@@ -151,5 +157,17 @@ typedef enum {
  * @brief Returns YES if it's attached, so it can be read and sends its message.
  */
 - (BOOL)isAttached;
+
+/**
+ * @brief Returns YES if it's debounced, which it is unless it's been set otherwise.
+ */
+- (BOOL)isDebounced;
+
+/**
+ * @brief Sets whether it's debounced, from when it's next attached.
+ * @param debounced NO to send its message for every edge, however close together. The
+ * pin's level may have changed again by the time it's sent.
+ */
+- (void)setDebounced:(BOOL)debounced;
 
 @end

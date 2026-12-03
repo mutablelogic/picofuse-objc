@@ -1,4 +1,5 @@
-// NXRunLoop and NXApplication: events across workers, delegates, and shutting down
+// NXRunLoop and NXApplication: events across workers, delegates, with either start
+// method, and shutting down
 #include <Application/Application.h>
 #include <test/test.h>
 
@@ -114,6 +115,29 @@ static NXAtomic *finished; // events which have finished, slowly
 }
 @end
 
+// A delegate whose start method doesn't have the watchdog's reset
+@interface Plain : NXObject <NXApplicationDelegate>
+@end
+
+@implementation Plain
+- (void)applicationDidStart:(NXApplication *)application {
+  [started increment];
+  [application terminateWithStatus:4];
+}
+@end
+
+// A delegate with both, of which only the one with the watchdog's reset is called
+@interface Both : Plain
+@end
+
+@implementation Both
+- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+  test_assert(!reset);
+  [started increment];
+  [application terminateWithStatus:5];
+}
+@end
+
 test_main(0) {
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
   dispatched = [[NXAtomic alloc] init];
@@ -171,6 +195,19 @@ test_main(0) {
   // And again, on every core
   [application setWorkers:0];
   test_assert([application run] == 3 && poster->messages == 2);
+
+  // A delegate with the start method without the watchdog's reset, or with both
+  Plain *plain = [[Plain alloc] init];
+  [application setDelegate:plain];
+  [started setUnsignedInt32Value:0];
+  test_assert([application run] == 4 && [started unsignedInt32Value] == 1);
+  [plain release];
+  Both *both = [[Both alloc] init];
+  [application setDelegate:both];
+  [started setUnsignedInt32Value:0];
+  test_assert([application run] == 5 && [started unsignedInt32Value] == 1);
+  [application setDelegate:nil];
+  [both release];
 
   [poster release];
   [pool release];
