@@ -108,7 +108,7 @@
   return [archive encodeUnsignedInt32:[self size].width forKey:@"size"];
 }
 
-+ (NXString *)displayHint {
++ (NXString *)deviceHint {
   return @"Is this a Pimoroni Presto?";
 }
 

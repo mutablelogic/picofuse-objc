@@ -81,7 +81,7 @@
   return YES;
 }
 
-+ (NXString *)displayHint {
++ (NXString *)deviceHint {
   return @"Is the HAT attached, with SPI enabled?";
 }
 

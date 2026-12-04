@@ -22,13 +22,18 @@ typedef enum {
  *
  * Its backlight is on, and its RGB LED off, when it's made, and both can be changed
  * with -backlight and -light. Its buttons A, B, X and Y, on GP12 to GP15, pressed low,
- * can be read with NXDigitalInput, pulled up.
+ * are sent to its target as keys, KEYCODE_A and so on, while it's attached (see
+ * -setTarget:selector:), or can be read with NXDigitalInput, pulled up.
  *
  * \headerfile PimoroniDisplayPack.h Devices/Devices.h
  */
-@interface PimoroniDisplayPack : NXDisplay <NXDisplayDevice> {
+@interface PimoroniDisplayPack : NXDisplay <NXDisplayDevice, NXInputDevice> {
 @private
   void *_pack; ///< picofuse's dev_picodisplay_t
+  id _target;    ///< Retained, or nil
+  SEL _selector; ///< Has an NXInputEvent as its argument
+  void *_hid;    ///< The application's HID while it's attached, or NULL
+  BOOL _buttons; ///< YES while its buttons are registered with HID
 }
 
 /**
@@ -72,5 +77,13 @@ typedef enum {
  * the pack, so it's there while the light is.
  */
 - (NXLight *)backlight;
+
+/**
+ * @brief Sets what its buttons, A, B, X and Y, are sent to while it's attached, as
+ * NXKeyEvents, or nil for nowhere.
+ * @return YES, or NO if the selector isn't a method of the target which takes one
+ * object, or the buttons can't be read.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
 
 @end

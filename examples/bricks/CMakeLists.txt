@@ -13,5 +13,5 @@ include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 project(bricks C)
 
 picofuse_objc_executable(NAME bricks
-                         SOURCES main.m Game.m Ball.m Wall.m Hardware.m
+                         SOURCES main.m Game.m Ball.m Wall.m
                          FRAMEWORKS Devices)

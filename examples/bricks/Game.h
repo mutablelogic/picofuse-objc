@@ -10,7 +10,6 @@
 @private
   NXDisplay *_display;
   NXLight *_light;  // the display's own, if it has one
-  id _input;        // a Linux input device, if one's named
   Ball *_ball;
   Wall *_wall;
   NXArray *_colors; // each row's

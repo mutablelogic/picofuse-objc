@@ -1,9 +1,4 @@
-#include "../Application/NXEventSource+Private.h"
-#include "../Application/NXInputEvent+Private.h"
-#include "NXMethod+Private.h"
-#include <Devices/Devices.h>
-#include <picofuse/hid.h>
-#include <runtime/gcc/runtime.h>
+#include "NXDisplayDevice+Private.h"
 
 @interface LinuxInput (Private) <NXEventSourcePrivate>
 @end
@@ -35,6 +30,26 @@
 
 - (NXString *)path {
   return _path;
+}
+
+- (BOOL)setTarget:(id)target selector:(SEL)selector {
+  if (!NXDeviceTargetIsValid(target, selector)) {
+    return NO;
+  }
+  id old;
+  @synchronized(self) {
+    old = _target;
+    _target = [target retain];
+    _selector = target == nil ? NULL : selector;
+  }
+  [old release];
+  return YES;
+}
+
+- (void)setPointerSize:(NXSize)size {
+  @synchronized(self) {
+    _size = size;
+  }
 }
 
 
@@ -69,12 +84,44 @@
   return [NXString stringWithFormat:@"<LinuxInput %@>", _path];
 }
 
+///////////////////////////////////////////////////////////////////////////////
+// INPUT DEVICE
+
+// Its settings are path, which it has to have, rotate, as its display's turned, speed,
+// for a mouse's pointer, which is 1 without it, and exclusive, which is true without it
+- (id)initWithArchive:(NXArchive *)archive {
+  NXString *path = [archive decodeObjectOfClass:[NXString class] forKey:@"path"];
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
+  float speed = [archive containsKey:@"speed"] ? [archive decodeFloat32ForKey:@"speed"] : 1;
+  BOOL exclusive = [archive containsKey:@"exclusive"] ? [archive decodeBoolForKey:@"exclusive"] : YES;
+  if ([path length] == 0) {
+    [archive failWithReason:@"path is the device it reads, such as /dev/input/event0"];
+  }
+  if ([archive failed] || (self = [super init]) == nil) {
+    [self release];
+    return nil;
+  }
+  _path = [path copy];
+  _pointerRotation = rotation;
+  _pointerSpeed = speed;
+  _exclusive = exclusive;
+  return self;
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  return [archive encodeObject:_path forKey:@"path"];
+}
+
++ (NXString *)deviceHint {
+  return @"It needs Linux, and to be read, as root or in the input group";
+}
+
 @end
 
 @implementation LinuxInput (Private)
 
-// picofuse's evdev HID device, which opens the device, or NO if it can't be, or it
-// isn't Linux
+// picofuse's evdev HID device, which opens the device, or NO, which is logged, if it
+// can't be, or it isn't Linux
 - (BOOL)attachToHID:(hid_t *)hid {
   BOOL attached;
   @synchronized(self) {
@@ -87,6 +134,9 @@
       _device = hid_register_evdev(hid, [_path cStr], &config, NULL);
     }
     attached = _device != NULL;
+  }
+  if (!attached) {
+    NXLog(@"LinuxInput: %@ can't be read: %@", _path, [LinuxInput deviceHint]);
   }
   return attached;
 }
@@ -114,14 +164,14 @@
   if (![self ownsEvent:event]) {
     return;
   }
-  NXInputEvent *input = [NXInputEvent eventWithHIDEvent:event source:self];
-  if (input == nil) {
-    return;
+  id target;
+  SEL selector;
+  @synchronized(self) {
+    target = [_target retain];
+    selector = _selector;
   }
-  [self retain];
-  void (*imp)(void) = (void (*)(void))objc_msg_lookup(_target, _selector);
-  ((void (*)(id, SEL, id))imp)(_target, _selector, input);
-  [self release];
+  NXDeviceSendInput(target, selector, event, self);
+  [target release];
 }
 
 @end

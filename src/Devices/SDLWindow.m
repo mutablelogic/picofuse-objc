@@ -141,7 +141,7 @@
          [archive encodeUnsignedInt32:size.height forKey:@"height"];
 }
 
-+ (NXString *)displayHint {
++ (NXString *)deviceHint {
   return @"picofuse may be built without SDL3, which needs SDL3 installed when it's "
          @"built, or SDL couldn't start, as without a window system";
 }
