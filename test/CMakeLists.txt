@@ -668,6 +668,13 @@ objc_test(network_004
     TESTRUNNER_TIMEOUT 30
 )
 
+# NXVolume and NXFileManager: volumes in memory and, on a host, on a disk image, and the
+# tree - see filesystem_001/main.m
+objc_test(filesystem_001
+    filesystem_001/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-filesystem
+)
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

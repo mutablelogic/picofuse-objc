@@ -1,0 +1,183 @@
+// NXVolume and NXFileManager: volumes in memory, LittleFS and FAT, with their types,
+// labels and space; a file written and read back, described, listed, moved and removed;
+// directories; the tree, with the volumes as its root's directories, paths on each,
+// and moving between them refused; and, on a host, a disk image formatted, written,
+// and mounted again with what was written.
+#include <Filesystem/Filesystem.h>
+#include <string.h>
+#include <test/test.h>
+#if !defined(SYSTEM_NAME_PICO)
+#include <stdio.h>
+#include <unistd.h>
+#endif
+
+#define DISK_SIZE (128u * 1024u)
+
+// Writes a string to a file, and returns whether it was all written
+static BOOL write_file(id files, NXString *path, NXString *contents) {
+  NXStream *file = [files openFileAtPath:path
+                                    mode:NXFileModeWrite | NXFileModeCreate | NXFileModeTruncate];
+  if (file == nil) {
+    return NO;
+  }
+  BOOL written = [file writeString:contents] == [contents length];
+  [file close];
+  return written;
+}
+
+// Reads a file, up to 255 bytes
+static NXString *read_file(id files, NXString *path) {
+  NXStream *file = [files openFileAtPath:path mode:NXFileModeRead];
+  NXString *contents = [file readStringWithLength:255];
+  [file close];
+  return contents;
+}
+
+// A volume's files: a file and a directory, at its root
+static void check_volume(NXVolume *volume, NXVolumeType type) {
+  test_assert(volume != nil);
+  test_assert([volume type] == type);
+  test_assert_strequal([[volume label] cStr], "SCRATCH");
+  test_assert([volume setLabel:@"OTHER"]);
+  test_assert_strequal([[volume label] cStr], "OTHER");
+  test_assert([volume size] > 0 && [volume size] <= DISK_SIZE);
+  uint64_t free = [volume freeSize];
+  test_assert(free > 0 && free <= [volume size]);
+
+  // A file, written, read, described and listed
+  test_assert(write_file(volume, @"/hello.txt", @"hello\n"));
+  test_assert_strequal([read_file(volume, @"/hello.txt") cStr], "hello\n");
+  NXFileInfo *info = [volume infoForPath:@"/hello.txt"];
+  test_assert(info != nil && ![info isDirectory] && [info size] == 6);
+  test_assert_strequal([[info path] cStr], "/hello.txt");
+  test_assert_strequal([[info name] cStr], "hello.txt");
+  test_assert([volume infoForPath:@"/missing"] == nil);
+  test_assert([volume openFileAtPath:@"/missing" mode:NXFileModeRead] == nil);
+  test_assert([[volume infoForPath:@"/"] isDirectory]);
+
+  // A directory, with the file moved into it
+  test_assert([volume createDirectoryAtPath:@"/notes"]);
+  test_assert(![volume createDirectoryAtPath:@"/notes"]);
+  test_assert([volume moveItemAtPath:@"/hello.txt" toPath:@"/notes/hello.txt"]);
+  test_assert([volume infoForPath:@"/hello.txt"] == nil);
+  NXArray *contents = [volume contentsOfDirectoryAtPath:@"/notes"];
+  test_assert([contents count] == 1);
+  test_assert_strequal([[[contents firstObject] path] cStr], "/notes/hello.txt");
+  test_assert([volume contentsOfDirectoryAtPath:@"/notes/hello.txt"] == nil);
+
+  // A directory which isn't empty isn't removed, then is
+  test_assert(![volume removeItemAtPath:@"/notes"]);
+  test_assert([volume removeItemAtPath:@"/notes/hello.txt"]);
+  test_assert([volume removeItemAtPath:@"/notes"]);
+  test_assert([[volume contentsOfDirectoryAtPath:@"/"] count] == 0);
+  test_assert(![volume removeItemAtPath:@"/"]);
+}
+
+// The volumes in a tree
+static void check_tree(void) {
+  NXFileManager *files = [[[NXFileManager alloc] init] autorelease];
+  NXVolume *a = [NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeLittleFS label:nil];
+  NXVolume *b = [NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeFAT label:nil];
+  test_assert(a != nil && b != nil);
+  test_assert([files mountVolume:a named:@"a"]);
+  test_assert([files mountVolume:b named:@"b"]);
+  test_assert(![files mountVolume:b named:@"a"]);
+  test_assert(![files mountVolume:b named:@""]);
+  test_assert(![files mountVolume:b named:@"x/y"]);
+  test_assert(![files mountVolume:b named:@".."]);
+  test_assert(![files mountVolume:nil named:@"c"]);
+  test_assert([files volumeNamed:@"a"] == a);
+  test_assert([[files volumeNames] count] == 2);
+
+  // The root's the volumes, as directories
+  NXArray *root = [files contentsOfDirectoryAtPath:@"/"];
+  test_assert([root count] == 2);
+  test_assert_strequal([[[root objectAtIndex:0] path] cStr], "/a");
+  test_assert_strequal([[[root objectAtIndex:1] path] cStr], "/b");
+  test_assert([[files infoForPath:@"/"] isDirectory]);
+  NXFileInfo *info = [files infoForPath:@"/b"];
+  test_assert(info != nil && [info isDirectory]);
+  test_assert_strequal([[info path] cStr], "/b");
+  test_assert([files infoForPath:@"/c"] == nil);
+  test_assert([files infoForPath:@"relative"] == nil);
+  test_assert([files infoForPath:nil] == nil);
+  test_assert([files infoForPath:@"//b"] == nil);
+  test_assert([files contentsOfDirectoryAtPath:@"//"] == nil);
+  test_assert([files contentsOfDirectoryAtPath:nil] == nil);
+
+  // Paths on each, in the tree
+  test_assert([files createDirectoryAtPath:@"/a/logs"]);
+  test_assert(write_file(files, @"/a/logs/today.txt", @"one\n"));
+  test_assert(write_file(files, @"/b/today.txt", @"two\n"));
+  test_assert_strequal([read_file(files, @"/a/logs/today.txt") cStr], "one\n");
+  test_assert_strequal([read_file(a, @"/logs/today.txt") cStr], "one\n");
+  NXArray *logs = [files contentsOfDirectoryAtPath:@"/a/logs"];
+  test_assert([logs count] == 1);
+  test_assert_strequal([[[logs firstObject] path] cStr], "/a/logs/today.txt");
+  info = [files infoForPath:@"/b/today.txt"];
+  test_assert(info != nil && [info size] == 4);
+  test_assert_strequal([[info path] cStr], "/b/today.txt");
+
+  // Moved on a volume, but not between them, and roots aren't removed or opened
+  test_assert([files moveItemAtPath:@"/b/today.txt" toPath:@"/b/yesterday.txt"]);
+  test_assert(![files moveItemAtPath:@"/b/yesterday.txt" toPath:@"/a/yesterday.txt"]);
+  test_assert(![files removeItemAtPath:@"/b"]);
+  test_assert(![files removeItemAtPath:@"/"]);
+  test_assert([files openFileAtPath:@"/a" mode:NXFileModeRead] == nil);
+  test_assert([files removeItemAtPath:@"/b/yesterday.txt"]);
+
+  // Unmounted, it's gone from the tree
+  test_assert([files unmountVolumeNamed:@"b"]);
+  test_assert(![files unmountVolumeNamed:@"b"]);
+  test_assert([files infoForPath:@"/b"] == nil);
+  test_assert([[files contentsOfDirectoryAtPath:@"/"] count] == 1);
+}
+
+#if !defined(SYSTEM_NAME_PICO)
+// A disk image, formatted, and mounted again with what was written
+static void check_image(void) {
+  char path[] = "/tmp/filesystem_001_XXXXXX";
+  int fd = mkstemp(path);
+  test_assert(fd >= 0);
+  test_assert(ftruncate(fd, DISK_SIZE) == 0);
+  close(fd);
+
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  NXString *image = [NXString stringWithCString:path];
+  test_assert([NXVolume volumeWithImage:image] == nil); // nothing on it yet
+  NXVolume *volume = [NXVolume volumeWithImage:image type:NXVolumeTypeFAT label:@"IMAGE"];
+  test_assert(volume != nil);
+  test_assert(write_file(volume, @"/kept.txt", @"kept\n"));
+  [pool release];
+
+  pool = [[NXAutoreleasePool alloc] init];
+  image = [NXString stringWithCString:path];
+  volume = [NXVolume volumeWithImage:image];
+  test_assert(volume != nil && [volume type] == NXVolumeTypeFAT);
+  test_assert_strequal([[volume label] cStr], "IMAGE");
+  test_assert_strequal([read_file(volume, @"/kept.txt") cStr], "kept\n");
+  [pool release];
+  unlink(path);
+}
+#endif
+
+// Each in a pool of its own, so its volumes are unmounted after it, as only a few can
+// be mounted at once
+test_main(0) {
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  check_volume([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeLittleFS label:@"SCRATCH"],
+               NXVolumeTypeLittleFS);
+  [pool release];
+  pool = [[NXAutoreleasePool alloc] init];
+  check_volume([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeFAT label:@"SCRATCH"],
+               NXVolumeTypeFAT);
+  test_assert([NXVolume volumeWithSize:0 type:NXVolumeTypeFAT label:nil] == nil);
+  test_assert([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeNone label:nil] == nil);
+  [pool release];
+  pool = [[NXAutoreleasePool alloc] init];
+  check_tree();
+  [pool release];
+#if !defined(SYSTEM_NAME_PICO)
+  check_image();
+#endif
+}

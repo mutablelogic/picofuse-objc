@@ -30,6 +30,9 @@ provided frameworks. See the [examples](examples) for how to get started:
 * [Network framework](https://mutablelogic.github.io/picofuse-objc/group__Network.html):
   the Wi-Fi radio, scanning, joining networks, an access point on a Pico, host
   name lookups, and the time from an NTP server
+* [Filesystem framework](https://mutablelogic.github.io/picofuse-objc/group__Filesystem.html):
+  FAT and LittleFS volumes, in memory or on disk images, and their files and
+  directories, in one tree
 
 Build it with `make doc`, which runs Doxygen in Docker and writes it to `doc/`.
 
@@ -50,14 +53,15 @@ same place, so that the two make up one installation. That's `/opt/picofuse`,
 unless you set `PREFIX` to another absolute path for both.
 
 This builds and installs the Objective-C runtime and the Foundation, Application,
-Graphics, Devices and Network frameworks:
+Graphics, Devices, Network and Filesystem frameworks:
 
 * `lib/<target>/libpicofuse-objc-gcc.a`, `-foundation.a`, `-application.a`,
-  `-graphics.a`, `-devices.a` and `-network.a`, with a `pkg-config` file for each in
+  `-graphics.a`, `-devices.a`, `-network.a` and `-filesystem.a`, with a `pkg-config` file for each in
   `lib/<target>/pkgconfig/`. `<target>` is the board, or the host (e.g.
   `darwin-arm64`)
 * `include/runtime/`, `include/Foundation/`, `include/Application/`,
-  `include/Graphics/`, `include/Devices/` and `include/Network/` - their headers
+  `include/Graphics/`, `include/Devices/`, `include/Network/` and
+  `include/Filesystem/` - their headers
 * `cmake/picofuse_objc.cmake` and `cmake/picofuse_objc_devices.cmake` - what a
   program builds with
 * `examples/` and `tutorial/` - the [examples](examples), and the
