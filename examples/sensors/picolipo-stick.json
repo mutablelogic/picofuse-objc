@@ -1,0 +1,6 @@
+{
+  "board": "pimoroni_picolipo_16mb",
+  "indoor": { "@class": "BME280Sensor", "interval": 2000 },
+  "light": { "@class": "LTR559Sensor", "interval": 2000 },
+  "motion": { "@class": "LSM6DS3Sensor", "interval": 2000 }
+}
