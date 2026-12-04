@@ -617,6 +617,13 @@ objc_test(graphics_001
               PkgConfig::PICOFUSE_DEV
 )
 
+# NXGraphicsContext: JPEGs drawn from a stream, fitted and centered in a rectangle - see
+# graphics_002/main.m
+objc_test(graphics_002
+    graphics_002/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-graphics
+)
+
 # SDLWindow: keys and the mouse on a hidden window as NXKeyEvents and NXMoveEvents,
 # quitting, and changing its target while its events are queued, where there's SDL. It
 # uses SDL directly on a host, so it's only built where SDL is, and on a board it's

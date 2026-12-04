@@ -1,0 +1,4 @@
+{
+  "board": "pimoroni_presto",
+  "display": { "@class": "PimoroniPresto", "size": 480, "clock": 200 }
+}
