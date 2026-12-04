@@ -176,7 +176,8 @@
 
 // A click or drag puts the ball under the pointer, where it stays while the button's
 // held, and for a while after. A mouse's pointer is shown where it hovers. The arrow
-// keys nudge the ball a ball's width, and again as they repeat, and Escape quits.
+// keys nudge the ball a ball's width, and again as they repeat, as do a Display Pack's
+// buttons, its top two up and its bottom two down, and Escape quits.
 - (void)input:(NXInputEvent *)event {
   if ([event isKindOfClass:[NXKeyEvent class]]) {
     NXKeyEvent *key = (NXKeyEvent *)event;
@@ -194,9 +195,13 @@
       [self nudgeAcross:1 down:0];
       break;
     case KEYCODE_UP:
+    case KEYCODE_A:
+    case KEYCODE_X:
       [self nudgeAcross:0 down:-1];
       break;
     case KEYCODE_DOWN:
+    case KEYCODE_B:
+    case KEYCODE_Y:
       [self nudgeAcross:0 down:1];
       break;
     }
