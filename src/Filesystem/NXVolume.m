@@ -29,6 +29,7 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 }
 
 @interface NXVolume (Made)
+- (id)initWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label;
 + (NXVolume *)volumeWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label;
 @end
 
@@ -53,6 +54,56 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
   }
   hw_block_t *block = path == nil ? NULL : hw_block_init_device([path cStr], true);
   return [self volumeWithBlock:block type:type label:label];
+}
+
+// From JSON: an image, by its path, which is mounted, or a size and a type, which is
+// formatted, in memory, with a label, if there's one
+- (id)initWithArchive:(NXArchive *)archive {
+  NXString *image = [archive decodeObjectOfClass:[NXString class] forKey:@"image"];
+  uint64_t size = [archive decodeUnsignedInt64ForKey:@"size"];
+  NXString *name = [archive decodeObjectOfClass:[NXString class] forKey:@"type"];
+  NXString *label = [archive decodeObjectOfClass:[NXString class] forKey:@"label"];
+  NXVolumeType type = NXVolumeTypeNone;
+  if ([name isEqual:@"fat"]) {
+    type = NXVolumeTypeFAT;
+  } else if ([name isEqual:@"littlefs"]) {
+    type = NXVolumeTypeLittleFS;
+  } else if (name != nil) {
+    [archive failWithReason:[NXString stringWithFormat:@"type is %@, not fat or littlefs", name]];
+  }
+  BOOL isImage = image != nil && size == 0 && name == nil && label == nil;
+  if (![archive failed] && !isImage && (image != nil || size == 0 || name == nil)) {
+    [archive failWithReason:@"it's an image, or a size and a type"];
+  }
+  if (![archive failed] && size / NXVOLUME_BLOCK_SIZE > SIZE_MAX) {
+    [archive failWithReason:[NXString stringWithFormat:@"size is %llu, too large",
+                                                       (unsigned long long)size]];
+  }
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+
+  // Released with the volume, or if it can't be mounted
+  hw_block_t *block =
+      isImage ? hw_block_init_device([image cStr], true)
+              : hw_block_arena_init(NULL, (size_t)(size / NXVOLUME_BLOCK_SIZE), NXVOLUME_BLOCK_SIZE);
+  if (block == NULL) {
+    [archive failWithReason:isImage ? @"its image can't be opened" : @"there isn't the memory"];
+    [self release];
+    return nil;
+  }
+  self = [self initWithBlock:block type:type label:label];
+  if (self == nil) {
+    [archive failWithReason:isImage ? @"its image has no filesystem it reads"
+                                    : @"it can't be formatted"];
+  }
+  return self;
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  [archive failWithReason:@"a volume can't be written"];
+  return NO;
 }
 
 - (void)dealloc {
@@ -181,22 +232,31 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 
 // A volume on a block device it owns: mounted, or formatted with a type, or nil, and
 // the device released, if it can't be
-+ (NXVolume *)volumeWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label {
-  if (block == NULL) {
+- (id)initWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label {
+  self = [super init];
+  fs_volume_t *mounted = NULL;
+  if (self != nil && block != NULL) {
+    mounted = type == NXVolumeTypeNone
+                  ? fs_volume_init(block)
+                  : fs_volume_format(block, (fs_volume_type_t)type, label_of(label));
+  }
+  if (mounted == NULL) {
+    hw_block_deinit(block);
+    [self release];
     return nil;
   }
-  fs_volume_t *mounted = type == NXVolumeTypeNone
-                             ? fs_volume_init(block)
-                             : fs_volume_format(block, (fs_volume_type_t)type, label_of(label));
-  NXVolume *volume = mounted == NULL ? nil : [[[self alloc] init] autorelease];
+  _volume = mounted;
+  _block = block;
+  return self;
+}
+
++ (NXVolume *)volumeWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label {
+  NXVolume *volume = [self alloc];
   if (volume == nil) {
-    fs_volume_deinit(mounted);
     hw_block_deinit(block);
     return nil;
   }
-  volume->_volume = mounted;
-  volume->_block = block;
-  return volume;
+  return [[volume initWithBlock:block type:type label:label] autorelease];
 }
 
 @end

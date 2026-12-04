@@ -13,6 +13,7 @@
 #define CLASS_KEY @"@class"
 #define DISPLAY_KEY @"display"
 #define BOARD_KEY @"board"
+#define VOLUMES_KEY @"volumes" // the Filesystem framework's, which NXFileManager mounts
 
 // The flag which names a file of another layer, on a host
 #define DEVICES_FLAG @"devices"
@@ -202,7 +203,7 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
   NXApplication *application = [NXApplication sharedApplication];
   for (NXString *key in [_devices allKeys]) {
     id description = [_devices objectForKey:key];
-    if ([key isEqual:DISPLAY_KEY] || [key isEqual:BOARD_KEY]) {
+    if ([key isEqual:DISPLAY_KEY] || [key isEqual:BOARD_KEY] || [key isEqual:VOLUMES_KEY]) {
       continue;
     }
     id<NXInputDevice> input =

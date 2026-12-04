@@ -49,6 +49,15 @@ typedef enum {
  * [file close];
  * \endcode
  *
+ * In JSON, such as a volume of the devices JSON's "volumes" (see NXFileManager), it's an
+ * image, which is mounted, or a size and a type, "fat" or "littlefs", which is formatted,
+ * in memory, with a label, if there's one:
+ *
+ * \code
+ * { "image": "card.img" }
+ * { "size": 65536, "type": "littlefs", "label": "SCRATCH" }
+ * \endcode
+ *
  * A volume's mounted until it's deallocated, and its files' streams fail once it is. A
  * few volumes can be mounted at once, and a few files open, across all of them: see
  * picofuse's FS_VOLUME_CAPACITY and FS_FILE_CAPACITY. Volumes can be used from any
@@ -56,7 +65,7 @@ typedef enum {
  *
  * \headerfile NXVolume.h Filesystem/Filesystem.h
  */
-@interface NXVolume : NXObject {
+@interface NXVolume : NXObject <NXArchiving> {
 @private
   void *_volume; ///< picofuse's volume
   void *_block;  ///< Its block device

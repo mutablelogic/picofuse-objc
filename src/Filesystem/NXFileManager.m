@@ -8,6 +8,9 @@
 // The name the board's SD card slot's volume is mounted at
 #define SLOT_NAME @"sd"
 
+// The devices JSON's key for its volumes
+#define VOLUMES_KEY @"volumes"
+
 // What's happened in the slot since it was last polled, as bits
 #define SLOT_INSERTED (1u << 0)
 #define SLOT_REMOVED (1u << 1)
@@ -55,6 +58,7 @@ static BOOL valid_name(NXString *name) {
 - (NXVolume *)volumeForPath:(NXString *)path split:(split_t *)at;
 - (BOOL)mountSlot;
 - (void)unmountSlot;
+- (void)mountDevicesVolumes;
 @end
 
 #if defined(NXFILEMANAGER_PRESTO_SD)
@@ -119,6 +123,7 @@ static void poll_slot(void) {
 
 - (id)initWithBoard {
   self = [self init];
+  [self mountDevicesVolumes];
 #if defined(NXFILEMANAGER_PRESTO_SD)
   if (self != nil) {
     @synchronized(NXApplicationHardwareLock()) {
@@ -266,6 +271,46 @@ static void poll_slot(void) {
 @end
 
 @implementation NXFileManager (Volumes)
+
+// The devices JSON's volumes, from the application's device manager, which is found
+// by -devices, as Filesystem doesn't link Devices: each is mounted at its key, or
+// logged. They're made in a pool of their own, so they're only the file manager's.
+- (void)mountDevicesVolumes {
+  id devices = [[NXApplication sharedApplication] deviceManager];
+  SEL selector = @selector(devices);
+  if (devices == nil || ![devices respondsToSelector:selector]) {
+    return;
+  }
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  void (*imp)(void) = (void (*)(void))objc_msg_lookup(devices, selector);
+  NXMap *all = ((NXMap * (*)(id, SEL)) imp)(devices, selector);
+  id volumes = [all objectForKey:VOLUMES_KEY];
+  if (volumes != nil && ![volumes isKindOfClass:[NXMap class]]) {
+    NXLog(@"NXFileManager: the devices' %@ isn't a JSON object", VOLUMES_KEY);
+    volumes = nil;
+  }
+  // Each in a pool of its own, so one which isn't mounted is released before the next,
+  // as only a few can be mounted at once
+  for (NXString *name in [volumes allKeys]) {
+#if defined(NXFILEMANAGER_PRESTO_SD)
+    if ([name isEqual:SLOT_NAME]) {
+      NXLog(@"NXFileManager: volume %@ isn't mounted: it's the SD card slot's", name);
+      continue;
+    }
+#endif
+    NXAutoreleasePool *each = [[NXAutoreleasePool alloc] init];
+    NXArchive *archive = [NXArchive JSONDecoderWithObject:[volumes objectForKey:name]];
+    NXVolume *volume = [archive decodeObjectOfClass:[NXVolume class] forKey:nil];
+    if (volume == nil || [archive failed]) {
+      NXLog(@"NXFileManager: volume %@ can't be mounted: %@", name,
+            [archive failure] ?: @"it isn't a JSON object");
+    } else if (![self mountVolume:volume named:name]) {
+      NXLog(@"NXFileManager: volume %@ can't be mounted at its name", name);
+    }
+    [each release];
+  }
+  [pool release];
+}
 
 // The slot's volume, unmounted, if its card's changed, and mounted, if there's a card
 // in it which is ready: NO if there's one which can't be, such as one without a

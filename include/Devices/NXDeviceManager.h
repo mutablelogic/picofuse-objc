@@ -75,7 +75,8 @@
  * picofuse_objc_executable(), which links the classes it names with "@class", and no
  * others. On a host, --devices names a file which is merged over it.
  *
- * "display" is the display, an NXDisplayDevice, and "board" the board. Every other key
+ * "display" is the display, an NXDisplayDevice, "board" the board, and "volumes" the
+ * volumes the Filesystem framework's NXFileManager mounts. Every other key
  * is a device which sends input, an NXInputDevice, such as
  * "mouse": { "@class": "LinuxInput", "path": "/dev/input/event0" }, or a sensor, such as
  * "indoor": { "@class": "BME680Sensor" }, which the manager attaches to the application, and whose input, with the display's own, goes to the

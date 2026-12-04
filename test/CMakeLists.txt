@@ -690,6 +690,24 @@ else()
     objc_test_add(filesystem_002 $<TARGET_FILE:filesystem_002>)
 endif()
 
+# The devices JSON's volumes, which the file manager mounts - see filesystem_003/main.m
+objc_executable(filesystem_003
+    filesystem_003/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
+              picofuse-objc-filesystem
+)
+if(PICO_BOARD STREQUAL "pimoroni_presto")
+    target_compile_definitions(filesystem_003 PRIVATE PRESTO_SD) # "sd" is the slot's
+endif()
+if(CMAKE_CROSSCOMPILING)
+    add_test(NAME filesystem_003
+        COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg
+                $<TARGET_FILE:filesystem_003>)
+    set_tests_properties(filesystem_003 PROPERTIES RESOURCE_LOCK board)
+else()
+    objc_test_add(filesystem_003 $<TARGET_FILE:filesystem_003>)
+endif()
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.
