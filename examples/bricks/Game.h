@@ -10,6 +10,7 @@
 @private
   NXDisplay *_display;
   NXLight *_light;  // the display's own, if it has one
+  NXBuzzer *_buzzer; // the display's own, if it has one
   Ball *_ball;
   Wall *_wall;
   NXArray *_colors; // each row's

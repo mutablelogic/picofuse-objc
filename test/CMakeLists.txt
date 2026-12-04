@@ -588,6 +588,15 @@ objc_test(application_008
     LIBRARIES picofuse-objc-foundation picofuse-objc-application
 )
 
+# NXBuzzer: tones on a Presto's piezo, or GP2 on a Pico - see application_009/main.m
+objc_test(application_009
+    application_009/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application
+)
+if(PICO_BOARD STREQUAL "pimoroni_presto")
+    target_compile_definitions(application_009 PRIVATE BUZZER_PIN=43)
+endif()
+
 # LinuxInput: Linux input events through a named pipe, as NXKeyEvents and NXMoveEvents
 objc_test(devices_001
     devices_001/main.m

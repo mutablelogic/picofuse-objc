@@ -7,6 +7,10 @@
 #define CURSOR 6        // a mouse's pointer, where it hovers
 #define SPEED 0.0006f   // the ball's speed: the display's height every 1.7 seconds
 #define PAPER_SPEED 0.25f // and on e-paper, slower, as it changes three times a second
+#define TONE_MS 40      // how long a brick's tone sounds for
+
+// Each row's tone as one of its bricks breaks, from the top row down: A, G, E, D and C
+static const uint32_t tones[] = {1760, 1568, 1319, 1175, 1047};
 
 @interface Game ()
 - (void)setUpForSize:(NXSize)size;
@@ -19,6 +23,7 @@
 
 - (void)dealloc {
   [_light release];
+  [_buzzer release];
   [_display release];
   [_ball release];
   [_wall release];
@@ -41,10 +46,13 @@
   }
 
   // The input of every device, such as the display's keyboard and mouse, touchscreen
-  // or buttons, or a Linux input device, and the display's own LED
+  // or buttons, or a Linux input device, and the display's own LED and buzzer
   [[application deviceManager] setTarget:self selector:@selector(input:)];
   if ([_display respondsToSelector:@selector(light)]) {
     _light = [[(id)_display light] retain];
+  }
+  if ([_display respondsToSelector:@selector(buzzer)]) {
+    _buzzer = [[(id)_display buzzer] retain];
   }
   [self setUpForSize:[_display size]];
   [_display setDelegate:self];
@@ -149,6 +157,10 @@
   }
   if (breaks > 0 && _light != nil) {
     [_light setColor:[[_colors objectAtIndex:row % [_colors count]] colorWithOpacity:0.25f]];
+  }
+  if (breaks > 0) {
+    [_buzzer toneWithFrequency:tones[row % (sizeof(tones) / sizeof(tones[0]))]
+                      duration:TONE_MS * NXMillisecond];
   }
   if (is.origin.x != was.origin.x || is.origin.y != was.origin.y) {
     [_display setNeedsDisplayInRect:was];

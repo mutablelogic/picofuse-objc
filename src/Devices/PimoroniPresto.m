@@ -1,5 +1,6 @@
 #include "../Application/NXEventSource+Private.h"
 #include "../Application/NXInputEvent+Private.h"
+#include "../Application/NXBuzzer+Private.h"
 #include "../Application/NXLight+Private.h"
 #include "NXMethod+Private.h"
 #include <Devices/Devices.h>
@@ -48,6 +49,10 @@
 
 - (NXLight *)backlight {
   return [NXLight lightWithLED:dev_presto_backlight(_presto) owner:self count:1];
+}
+
+- (NXBuzzer *)buzzer {
+  return [NXBuzzer buzzerWithBuzzer:dev_presto_buzzer(_presto) owner:self];
 }
 
 - (BOOL)setTarget:(id)target selector:(SEL)selector {
