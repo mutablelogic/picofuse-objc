@@ -1,5 +1,5 @@
 {
   "display": { "@class": "WaveshareEPaper97", "vcom": -1.71, "rotate": 180, "partial": 20, "fast": true },
   "keyboard": { "@class": "LinuxInput", "path": "/dev/input/event0" },
-  "mouse": { "@class": "LinuxInput", "path": "/dev/input/event1", "speed": 2, "rotate": 180 }
+  "mouse": { "@class": "LinuxInput", "path": "/dev/input/event1", "speed": 2 }
 }
