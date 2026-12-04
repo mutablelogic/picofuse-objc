@@ -166,6 +166,27 @@ static Class manager_class(NXApplicationFeatures features) {
   return cls;
 }
 
+// The Filesystem framework's manager, with the board's volumes, with
+// NXApplicationFeatureFiles, which is retained: it's found by name, as Application can't link Filesystem, and is linked
+// when the program has FRAMEWORKS Filesystem (see picofuse_objc.cmake)
+static id make_file_manager(NXApplicationFeatures features) {
+  if (!(features & NXApplicationFeatureFiles)) {
+    return nil;
+  }
+  Class cls = objc_lookupClass("NXFileManager");
+  if (cls == Nil) {
+    write_line(@"NXApplicationMain: there's no NXFileManager: build with FRAMEWORKS Filesystem");
+    return nil;
+  }
+  SEL selector = @selector(initWithBoard);
+  id files = [cls alloc];
+  if (files == nil) {
+    return nil;
+  }
+  void (*imp)(void) = (void (*)(void))objc_msg_lookup(files, selector);
+  return ((id (*)(id, SEL))imp)(files, selector);
+}
+
 // The delegate's flags, and the manager's, if there's one
 static NXArray *all_flags(Class delegateClass, Class managerClass) {
   NXArray *flags = flags_of(delegateClass);
@@ -238,6 +259,9 @@ int NXApplicationMain(int argc, char **argv, NXApplicationFeatures features,
         [application setDeviceManager:manager];
         [manager release];
       }
+      id files = make_file_manager(features);
+      [application setFileManager:files];
+      [files release];
       delegate = [[delegateClass alloc] init];
       if (delegate == nil) {
         write_line(@"NXApplicationMain: the delegate couldn't be made");
@@ -284,6 +308,7 @@ int NXApplicationMain(int argc, char **argv, NXApplicationFeatures features,
     [application setDelegate:nil];
     [delegate release];
   }
+  [application setFileManager:nil]; // before the devices, whose volumes it may have
   [application setDeviceManager:nil];
 
   // The hardware stops once the delegate and the pool are released, which may have

@@ -76,7 +76,8 @@ endif()
 # and version on a board. With the JSON file DEVICES names beside its sources, or
 # host.json, the devices it describes are NXDeviceManager's, which
 # NXApplicationFeatureDevices makes, and only their classes are linked (see
-# picofuse_objc_devices.cmake), so FRAMEWORKS has Devices. It's a macro, as the first call sets the compiler and linker up in the
+# picofuse_objc_devices.cmake), so FRAMEWORKS has Devices. With FRAMEWORKS Filesystem,
+# NXFileManager is linked, which NXApplicationFeatureFiles makes. It's a macro, as the first call sets the compiler and linker up in the
 # calling directory.
 macro(picofuse_objc_executable)
     if(NOT _PICOFUSE_OBJC_READY)
@@ -161,4 +162,6 @@ function(_picofuse_objc_executable)
         endif()
         picofuse_objc_devices(${_ARG_NAME} "${_devices}")
     endif()
+
+    picofuse_objc_link_managers(${_ARG_NAME} ${_ARG_FRAMEWORKS})
 endfunction()

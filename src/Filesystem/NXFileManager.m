@@ -1,5 +1,20 @@
+#include "../Application/NXApplication+Private.h"
 #include "NXFilesystem+Private.h"
 #include <string.h>
+#if defined(NXFILEMANAGER_PRESTO_SD)
+#include <picofuse/dev/pimoroni/presto.h>
+#endif
+
+// The name the board's SD card slot's volume is mounted at
+#define SLOT_NAME @"sd"
+
+// What's happened in the slot since it was last polled, as bits
+#define SLOT_INSERTED (1u << 0)
+#define SLOT_REMOVED (1u << 1)
+
+// How long a card's tried for, each poll, before it's given up on, in ms, as its first
+// reads can fail as it's inserted
+#define SLOT_TRY_MS 1000u
 
 ///////////////////////////////////////////////////////////////////////////////
 // PRIVATE METHODS
@@ -38,7 +53,52 @@ static BOOL valid_name(NXString *name) {
 
 @interface NXFileManager (Volumes)
 - (NXVolume *)volumeForPath:(NXString *)path split:(split_t *)at;
+- (BOOL)mountSlot;
+- (void)unmountSlot;
 @end
+
+#if defined(NXFILEMANAGER_PRESTO_SD)
+// The file manager with the board's slot, which isn't retained, and what's happened
+// in it, from picofuse's callback, which can be from a read or write of a volume on it,
+// which isn't to be unmounted then: so it's polled by the run loop, which remounts it
+static NXFileManager *slot_files = nil;
+static sys_atomic_t slot_events = {0};
+static uint64_t slot_since = 0; // when it first couldn't be, or 0; on worker 0
+
+static void slot_changed(hw_block_t *slot, hw_sdcard_status_t status, const void *userdata) {
+  (void)slot;
+  (void)userdata;
+  if (status & hw_sdcard_inserted) {
+    sys_atomic_set_bits(&slot_events, SLOT_INSERTED);
+  }
+  if (status & hw_sdcard_removed) {
+    sys_atomic_set_bits(&slot_events, SLOT_REMOVED);
+  }
+}
+
+static void poll_slot(void) {
+  uint32_t events = sys_atomic_get(&slot_events);
+  if (events == 0 || !sys_atomic_compare_swap(&slot_events, &events, 0)) {
+    return;
+  }
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  BOOL mounted;
+  @synchronized([NXFileManager class]) {
+    mounted = slot_files == nil || [slot_files mountSlot];
+  }
+  uint64_t now = sys_timestamp_ms();
+  if (mounted) {
+    slot_since = 0;
+  } else if (slot_since == 0 || now - slot_since < SLOT_TRY_MS) {
+    slot_since = slot_since == 0 ? now : slot_since;
+    sys_atomic_set_bits(&slot_events, SLOT_INSERTED); // tried again next poll
+  } else {
+    slot_since = 0;
+    NXLog(@"NXFileManager: the card in the SD card slot can't be mounted");
+  }
+  [pool release];
+}
+#endif
 
 @implementation NXFileManager
 
@@ -57,7 +117,45 @@ static BOOL valid_name(NXString *name) {
   return self;
 }
 
+- (id)initWithBoard {
+  self = [self init];
+#if defined(NXFILEMANAGER_PRESTO_SD)
+  if (self != nil) {
+    @synchronized(NXApplicationHardwareLock()) {
+      _slot = dev_presto_sdcard_init();
+    }
+  }
+  if (self != nil && _slot != NULL) {
+    @synchronized([NXFileManager class]) {
+      slot_files = self;
+    }
+    hw_sdcard_set_callback(_slot, slot_changed, NULL);
+    if (!NXApplicationAddPoll(poll_slot)) {
+      NXLog(@"NXFileManager: cards swapped in the SD card slot won't be mounted");
+    }
+    if (![self mountSlot]) {
+      sys_atomic_set_bits(&slot_events, SLOT_INSERTED); // tried again as it runs
+    }
+  }
+#endif
+  return self;
+}
+
 - (void)dealloc {
+#if defined(NXFILEMANAGER_PRESTO_SD)
+  // The slot's volume's unmounted, whatever else has it, then the slot's released
+  // while the hardware isn't polled, as picofuse polls it
+  if (_slot != NULL) {
+    @synchronized([NXFileManager class]) {
+      slot_files = nil;
+      [self unmountSlot];
+    }
+    @synchronized(NXApplicationHardwareLock()) {
+      hw_sdcard_set_callback(_slot, NULL, NULL);
+      dev_presto_sdcard_deinit(_slot);
+    }
+  }
+#endif
   [_volumes release];
   [super dealloc];
 }
@@ -168,6 +266,49 @@ static BOOL valid_name(NXString *name) {
 @end
 
 @implementation NXFileManager (Volumes)
+
+// The slot's volume, unmounted, if its card's changed, and mounted, if there's a card
+// in it which is ready: NO if there's one which can't be, such as one without a
+// filesystem. Its volume's made in a pool of its own, so it's only the file manager's.
+- (BOOL)mountSlot {
+  uint32_t generation = hw_block_generation(_slot);
+  BOOL ready = (hw_sdcard_status(_slot) & hw_sdcard_ready) != 0;
+  if (ready && _slotVolume != nil && generation == _slotGeneration) {
+    return YES; // the card that's mounted
+  }
+  [self unmountSlot];
+  if (!ready) {
+    return YES;
+  }
+  BOOL mounted = NO;
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  NXVolume *volume = [NXVolume volumeOnBlock:_slot];
+  if (volume != nil && [self mountVolume:volume named:SLOT_NAME]) {
+    _slotVolume = [volume retain];
+    _slotGeneration = generation;
+    mounted = YES;
+  } else {
+    [volume invalidate];
+  }
+  [pool release];
+  return mounted;
+}
+
+// The slot's volume, unmounted from its card, whatever else has it, as a block has one
+// volume at a time, and removed from the tree, if it's still there
+- (void)unmountSlot {
+  if (_slotVolume == nil) {
+    return;
+  }
+  [_slotVolume invalidate];
+  @synchronized(self) {
+    if ([_volumes objectForKey:SLOT_NAME] == _slotVolume) {
+      [_volumes removeObjectForKey:SLOT_NAME];
+    }
+  }
+  [_slotVolume release];
+  _slotVolume = nil;
+}
 
 // The volume a path in the tree is on, or nil for the root, or if there's none
 - (NXVolume *)volumeForPath:(NXString *)path split:(split_t *)at {

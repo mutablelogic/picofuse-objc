@@ -675,6 +675,21 @@ objc_test(filesystem_001
     LIBRARIES picofuse-objc-foundation picofuse-objc-filesystem
 )
 
+# NXApplicationFeatureFiles: NXApplicationMain makes the file manager, which the delegate
+# mounts a volume on - see filesystem_002/main.m
+objc_executable(filesystem_002
+    filesystem_002/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-filesystem
+)
+if(CMAKE_CROSSCOMPILING)
+    add_test(NAME filesystem_002
+        COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg
+                $<TARGET_FILE:filesystem_002>)
+    set_tests_properties(filesystem_002 PROPERTIES RESOURCE_LOCK board)
+else()
+    objc_test_add(filesystem_002 $<TARGET_FILE:filesystem_002>)
+endif()
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.
@@ -728,6 +743,7 @@ foreach(_example IN LISTS _examples)
         continue()
     endif()
     set(_libraries picofuse-objc-foundation picofuse-objc-application)
+    set(_frameworks)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_dir}/CMakeLists.txt)
     file(READ ${_dir}/CMakeLists.txt _cmake)
     if(_cmake MATCHES "FRAMEWORKS([A-Za-z ]+)\\)")
@@ -764,6 +780,7 @@ foreach(_example IN LISTS _examples)
     if(_devices)
         picofuse_objc_devices(example_${_example} ${_devices})
     endif()
+    picofuse_objc_link_managers(example_${_example} ${_frameworks})
 endforeach()
 if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME example_helloworld COMMAND example_helloworld)
