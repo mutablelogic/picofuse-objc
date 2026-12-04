@@ -39,7 +39,7 @@
 
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   (void)reset;
-  // The display it's built for (see devices.json), and NXDeviceManager's logged what to
+  // The display it's built for (see host.json, presto.json...), and NXDeviceManager's logged what to
   // check if there isn't one
   _display = [[[application deviceManager] display] retain];
   if (_display == nil || ![application attachDisplay:_display]) {

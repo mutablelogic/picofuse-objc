@@ -27,16 +27,14 @@
  * -[NXApplication deviceManager].
  * @ingroup Devices
  *
- * The description is JSON in layers, each merged over the one before: the shipped
- * description of the display PICO_DISPLAY names (see devices/), the program's own
- * devices.json, beside its sources, and a local file which PICO_DEVICES names, such as
- * for a panel's VCOM. They're embedded when it's built, by picofuse_objc_executable(),
- * which links the classes they name with "@class", and no others. On a host, --devices
- * names a file which is merged over them.
+ * The description is the JSON file beside the program's sources which DEVICES names
+ * in CMake, such as presto.json, or host.json, which is embedded when it's built, by
+ * picofuse_objc_executable(), which links the classes it names with "@class", and no
+ * others. On a host, --devices names a file which is merged over it.
  *
  * A device is a JSON object whose "@class" is its class, and whose other keys are its
  * settings, which are decoded with NXArchive: a setting which a class doesn't have is
- * left out, so a program can have settings for every display it's built for. Where
+ * left out. Where
  * there are several to choose from, as a window, or else the whole screen, on a host,
  * it's an array of them, and the first which can be had is used. Merged over another,
  * an object with a different "@class" replaces it, and one without is merged into it,
@@ -79,7 +77,7 @@
  * @brief Registers a layer of the description, before main(): picofuse_objc_executable()
  * generates the call, from a constructor, for each.
  * @ingroup Devices
- * @param name Where it's from, such as devices.json, for what's logged.
+ * @param name Where it's from, such as presto.json, for what's logged.
  * @param json The layer, which is kept, not copied.
  */
 void NXDeviceManagerRegister(const char *name, const char *json);

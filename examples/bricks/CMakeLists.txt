@@ -1,5 +1,5 @@
-# Breaks bricks on a display until it's interrupted, the one PICO_DISPLAY names, with
-# the settings in devices.json, which is all that's linked. Built as examples/helloworld
+# Breaks bricks on a display until it's interrupted, the one the JSON file DEVICES names
+# describes, such as presto for presto.json, or host.json, which is all that's linked. Built as examples/helloworld
 # is.
 cmake_minimum_required(VERSION 3.20)
 

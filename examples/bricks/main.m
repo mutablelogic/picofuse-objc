@@ -3,19 +3,17 @@
 // Dragging, with a mouse or a finger, moves the ball, which stays where it's let go
 // for two seconds, and Escape, or closing a window, quits.
 //
-// The display is the one it's built for (PICO_DISPLAY in CMake, or make), which
-// NXDeviceManager makes: a window on a Mac or Linux (sdl), the whole screen on Linux
-// without a window system (drm), a Pimoroni Presto, whose touchscreen drags the ball
-// (presto), a Pimoroni Pico Display Pack, 1.14" (picodisplay114) or 2.8"
-// (picodisplay280), whose LED shows the color of each brick broken, a Pimoroni Inky
-// Pack (inkypack), or one of Waveshare's e-paper HATs on a Raspberry Pi
-// (waveshare750-mono, or waveshare970-gray4 or waveshare970-mono). On a host without
-// one, it's a window, or else the whole screen. devices.json has its settings: a
-// Presto at 480x480 and 200 MHz, an Inky Pack's fastest refreshes, and on e-paper, 20
-// partial refreshes between full ones. On e-paper, it's black on white, and slower, as
-// it's only redrawn a few times a second. A file of settings for this hardware, such as
-// { "display": { "vcom": -1.71 } } for the 9.7" HAT, from its cable, is merged over
-// them, from PICO_DEVICES in CMake, or on a host, --devices.
+// The display is the one it's built for, which NXDeviceManager makes, as a JSON file
+// here describes it, with its board and settings, which DEVICES names in CMake, or
+// make: a window, or else the whole screen without a window system, on a Mac or Linux
+// (host.json, the default), a Pimoroni Presto at 480x480 and 200 MHz, whose
+// touchscreen drags the ball (presto.json), a Pimoroni Pico Display Pack, 1.14"
+// (picodisplay114.json) or 2.8" (picodisplay280.json), whose LED shows the color of
+// each brick broken, a Pimoroni Inky Pack (inkypack.json), or one of Waveshare's
+// e-paper HATs on a Raspberry Pi (waveshare750.json or waveshare970.json, with the
+// VCOM from its cable). On e-paper, it's black on white, and slower, as it's only
+// redrawn a few times a second. On a host, --devices names a file of settings for this
+// hardware, which is merged over it, such as { "display": { "vcom": -1.71 } }.
 //
 // On Linux, --input names an input device, such as a touchscreen or a mouse, which
 // drags the ball too, and which it has to itself. A mouse's pointer is shown where it

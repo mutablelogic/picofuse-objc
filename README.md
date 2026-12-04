@@ -51,16 +51,24 @@ A program links a framework other than Application with
 it uses, and Devices brings Graphics with it. A window on a Mac or Linux needs SDL3,
 which picofuse finds when it's built.
 
-A program with a `devices.json` beside its sources, and `NXApplicationFeatureDevices`,
-has its display from `[[application deviceManager] display]`, as
-[examples/bricks](examples/bricks) does:
+A program describes its hardware in a JSON file beside its sources, one for each
+setup, such as [examples/bricks/presto.json](examples/bricks/presto.json):
 
-* `PICO_DISPLAY` names the display, with picofuse's names, from [devices/](devices)
-* `devices.json` has the program's settings for it, such as `"partial": 20`
-* `PICO_DEVICES` names a file of settings for this hardware, such as
-  `{ "display": { "vcom": -1.71 } }`, and on a host, so does `--devices`
-* only the classes they name are linked: see
-  [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
+```json
+{ "board": "pimoroni_presto",
+  "display": { "@class": "PimoroniPresto", "size": 480, "clock": 200 } }
+```
+
+* `DEVICES` names the file: `make DEVICES=presto`, or `-D DEVICES=presto`
+* without it, it's `host.json`, with no board, for the host
+* `"board"` is the board it's built for, so a program doesn't need `PICO_BOARD`
+* a program without a file, such as helloworld, takes a board: `DEVICES=pico_w`
+* with `NXApplicationFeatureDevices`, `[[application deviceManager] display]` is
+  its display, and only the classes it names are linked
+* on a host, `--devices <file>` adds settings, such as a panel's `"vcom"`
+* see [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
+
+The frameworks themselves are still built for a board with `PICO_BOARD`, below.
 
 ### Mac
 

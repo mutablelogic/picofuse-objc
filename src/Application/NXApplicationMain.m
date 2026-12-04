@@ -153,7 +153,7 @@ static NXArray *flags_of(Class delegateClass) {
 
 // The Devices framework's manager's class, with NXApplicationFeatureDevices: it's
 // found by name, as Application can't link Devices, and is linked when the program
-// has a devices.json (see picofuse_objc_devices.cmake)
+// has the JSON file of devices DEVICES names (see picofuse_objc_devices.cmake)
 static Class manager_class(NXApplicationFeatures features) {
   if (!(features & NXApplicationFeatureDevices)) {
     return Nil;
@@ -161,7 +161,7 @@ static Class manager_class(NXApplicationFeatures features) {
   Class cls = objc_lookupClass("NXDeviceManager");
   if (cls == Nil) {
     write_line(@"NXApplicationMain: there's no NXDeviceManager: build with "
-               @"FRAMEWORKS Devices, and a devices.json beside its sources");
+               @"FRAMEWORKS Devices, and a JSON file of devices beside its sources");
   }
   return cls;
 }

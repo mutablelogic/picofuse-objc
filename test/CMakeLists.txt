@@ -698,9 +698,10 @@ endif()
 # from each .m in it, linked with the frameworks its CMakeLists.txt names with
 # FRAMEWORKS. Installed, they're built from the installation too, for a release (see
 # .github/workflows/build.yaml). On a host, helloworld runs. Each is built in examples/
-# of the build directory, by its own name, such as build/examples/bricks. One with a
-# devices.json has the devices it describes, as picofuse_objc_executable() does, such as
-# bricks' display (PICO_DISPLAY, see cmake/picofuse_objc_devices.cmake).
+# of the build directory, by its own name, such as build/examples/bricks. One with JSON
+# files of devices, such as bricks, has the devices one describes, as
+# picofuse_objc_executable() does (see cmake/picofuse_objc_devices.cmake): the one DEVICES
+# names, or else host.json on a host, or the first for the board.
 # They're found again, and each CMakeLists.txt read again, when either changes.
 file(GLOB _examples CONFIGURE_DEPENDS LIST_DIRECTORIES true
      RELATIVE ${PROJECT_SOURCE_DIR}/examples ${PROJECT_SOURCE_DIR}/examples/*)
@@ -727,10 +728,24 @@ foreach(_example IN LISTS _examples)
     set_target_properties(example_${_example} PROPERTIES
         OUTPUT_NAME ${_example}
         RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/examples)
-    # Its devices, from a devices.json of its own, if it has one
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${_dir}/devices.json)
-    if(EXISTS ${_dir}/devices.json)
-        picofuse_objc_devices(example_${_example} ${_dir}/devices.json)
+    # Its devices, from the JSON file DEVICES names, or else host.json on a host, or the
+    # first for the board
+    set(_devices "")
+    if(DEVICES OR NOT PICO_BOARD)
+        picofuse_objc_devices_file(${_dir} _devices)
+    endif()
+    if(NOT _devices AND NOT DEVICES)
+        file(GLOB _files CONFIGURE_DEPENDS ${_dir}/*.json)
+        list(SORT _files)
+        foreach(_file IN LISTS _files)
+            _picofuse_objc_devices_read(${_file} _json _board)
+            if(NOT _devices AND "${_board}" STREQUAL "${PICO_BOARD}")
+                set(_devices ${_file})
+            endif()
+        endforeach()
+    endif()
+    if(_devices)
+        picofuse_objc_devices(example_${_example} ${_devices})
     endif()
 endforeach()
 if(NOT CMAKE_CROSSCOMPILING)

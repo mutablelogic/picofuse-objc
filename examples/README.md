@@ -24,7 +24,7 @@ build-examples/helloworld/helloworld
 
 Or just one, with `cmake -S /opt/picofuse/examples/helloworld -B build-helloworld`.
 
-For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build-examples/helloworld/helloworld.elf`, which can be flashed in one of three ways:
+For a Pico board, add `-D DEVICES=pico_w` or another board, or a JSON file of bricks', such as `-D DEVICES=presto`. That makes `build-examples/helloworld/helloworld.elf`, which can be flashed in one of three ways:
 
 - **Over USB, with picotool:** hold BOOTSEL while plugging the board in, then load the ELF and run it:
 
@@ -45,7 +45,7 @@ For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build
     -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
-bricks' display is the one `PICO_DISPLAY` names, such as `-D PICO_DISPLAY=inkypack`, with its settings in [bricks/devices.json](bricks/devices.json). Without one, it's a Presto on its own board, a Pico Display Pack on another, and on a host a window, or else the whole screen. `-D PICO_DEVICES=<file>` adds settings for this hardware, such as `{ "display": { "vcom": -1.71 } }` for a Waveshare 9.7" HAT.
+bricks has a JSON file for each display it's built for, with its board, if it isn't for the host, and its settings: `host.json` (a window, or else the whole screen), `presto.json`, `picodisplay114.json`, `picodisplay280.json`, `inkypack.json`, `waveshare750.json` and `waveshare970.json`. Choose one with `-D DEVICES=presto`, which is for the board it names, so it needs no `PICO_BOARD`. Edit a file for your own board or panel, such as the 9.7" HAT's `"vcom"`, in volts from its cable, or `"fast"`, false for partial refreshes in grays.
 
 bricks in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bricks, so build the others one by one.
 

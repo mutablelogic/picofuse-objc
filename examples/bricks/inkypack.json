@@ -1,0 +1,4 @@
+{
+  "board": "pico",
+  "display": { "@class": "PimoroniInkyPack", "speed": "turbo", "partial": 20 }
+}

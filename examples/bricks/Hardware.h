@@ -1,4 +1,4 @@
-// The hardware which isn't the display, which NXDeviceManager makes (see devices.json):
+// The hardware which isn't the display, which NXDeviceManager makes (see host.json...):
 // on Linux, an input device, with its flags.
 #pragma once
 #include <Devices/Devices.h>

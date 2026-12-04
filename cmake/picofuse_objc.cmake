@@ -7,8 +7,10 @@
 #   project(helloworld C)
 #   picofuse_objc_executable(NAME helloworld SOURCES main.m)
 #
-# Configure with -D PICO_BOARD=<board> for a board (pico_w, pico2_w, ...), or
-# without for the host. On a Mac, the host compiler is the latest GCC from
+# Configure with -D DEVICES=<name> for a board: the name of a JSON file beside the
+# program, such as presto for presto.json, which has the board and its devices (see
+# picofuse_objc_devices.cmake), or a board (pico_w, pico2_w, ...) for a program
+# without one. Without it, it's for the host. On a Mac, the host compiler is the latest GCC from
 # Homebrew, as clang doesn't support the GCC Objective-C runtime there.
 
 # The prefix this file is installed in, so the one to build against
@@ -16,8 +18,13 @@ get_filename_component(_picofuse_objc_prefix "${CMAKE_CURRENT_LIST_DIR}" DIRECTO
 set(PICOFUSE_PREFIX "${_picofuse_objc_prefix}" CACHE PATH
     "Prefix of the picofuse and picofuse-objc installation")
 
-# The board to build for, or else the host is built for
-set(PICO_BOARD "" CACHE STRING "Pico board")
+# The board to build for, which DEVICES says, or else the host is built for, found
+# once, at the top, as a build of several programs includes this in each
+include("${CMAKE_CURRENT_LIST_DIR}/picofuse_objc_devices.cmake")
+if(NOT _picofuse_objc_board_found)
+    set(_picofuse_objc_board_found TRUE)
+    picofuse_objc_devices_board(PICO_BOARD)
+endif()
 
 # LLVM Embedded Toolchain for Arm, which compiles for a board: the Arm GNU
 # toolchain has no Objective-C compiler, but links, as picofuse is built against
@@ -62,10 +69,10 @@ endif()
 # such as Graphics, and any other installed LIBRARIES. A framework is linked with
 # what it needs, such as picofuse's drivers for Graphics, and only the parts of it
 # the program uses are. NAME and VERSION are what the program reports as its name
-# and version on a board. With a devices.json beside its sources, the devices it
-# describes are NXDeviceManager's, which NXApplicationFeatureDevices makes, and only
-# their classes are linked (see picofuse_objc_devices.cmake), so FRAMEWORKS has
-# Devices. It's a macro, as the first call sets the compiler and linker up in the
+# and version on a board. With the JSON file DEVICES names beside its sources, or
+# host.json, the devices it describes are NXDeviceManager's, which
+# NXApplicationFeatureDevices makes, and only their classes are linked (see
+# picofuse_objc_devices.cmake), so FRAMEWORKS has Devices. It's a macro, as the first call sets the compiler and linker up in the
 # calling directory.
 macro(picofuse_objc_executable)
     if(NOT _PICOFUSE_OBJC_READY)
@@ -133,15 +140,12 @@ function(_picofuse_objc_executable)
         target_link_libraries(${_ARG_NAME} PRIVATE m)
     endif()
 
-    # Its devices, if it has a devices.json
-    set(_devices "${CMAKE_CURRENT_SOURCE_DIR}/devices.json")
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_devices}")
-    if(EXISTS "${_devices}")
+    # Its devices, if it has the file DEVICES names
+    picofuse_objc_devices_file("${CMAKE_CURRENT_SOURCE_DIR}" _devices)
+    if(_devices)
         if(NOT "Devices" IN_LIST _ARG_FRAMEWORKS AND NOT "devices" IN_LIST _ARG_FRAMEWORKS)
             message(FATAL_ERROR "picofuse_objc_executable: ${_devices} needs FRAMEWORKS Devices")
         endif()
         picofuse_objc_devices(${_ARG_NAME} "${_devices}")
     endif()
 endfunction()
-
-include("${CMAKE_CURRENT_LIST_DIR}/picofuse_objc_devices.cmake")

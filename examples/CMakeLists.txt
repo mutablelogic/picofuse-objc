@@ -3,7 +3,7 @@
 #
 #   cmake -S examples -B build-examples && cmake --build build-examples
 #
-# or for a board, with -D PICO_BOARD=pico_w. Each example can be built on its own too.
+# or for a board, with -D DEVICES=pico_w. Each example can be built on its own too.
 # They're built against the installation they're in, or else /opt/picofuse: set
 # -D PICOFUSE_PREFIX for another.
 cmake_minimum_required(VERSION 3.20)

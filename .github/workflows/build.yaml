@@ -120,7 +120,7 @@ jobs:
                       echo "::group::$board"
                       make -C picofuse install BUILD_DIR="build-$board" PICO_BOARD="$board" PREFIX="$PREFIX"
                       make -C picofuse-objc install BUILD_DIR="build-$board" PICO_BOARD="$board" PREFIX="$PREFIX"
-                      cmake -S "$PREFIX/examples" -B "build-examples-$board" -D PICO_BOARD="$board" \
+                      cmake -S "$PREFIX/examples" -B "build-examples-$board" -D DEVICES="$board" \
                           -D LLVM_ARM_TOOLCHAIN="$LLVM_ARM_TOOLCHAIN"
                       cmake --build "build-examples-$board"
                       echo "::endgroup::"

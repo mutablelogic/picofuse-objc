@@ -3,7 +3,7 @@
 #
 #   cmake -B build && cmake --build build && build/helloworld
 #
-# or for a board, with -D PICO_BOARD=pico_w, when it's build/helloworld.elf.
+# or for a board, with -D DEVICES=pico_w, when it's build/helloworld.elf.
 # They're built against the installation they're in, or else /opt/picofuse: set
 # -D PICOFUSE_PREFIX for another.
 cmake_minimum_required(VERSION 3.20)
