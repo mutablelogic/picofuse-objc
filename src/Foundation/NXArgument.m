@@ -14,11 +14,13 @@
     return nil;
   }
 
-  // The type is the default's
+  // The type is the default's. NXDate's looked up by name, so a program without dates
+  // doesn't link it, and a default which is one has it linked.
+  Class date = objc_lookupClass("NXDate");
   sys_env_arg_type_t type;
   if (object_isKindOfClass(value, [NXString class])) {
     type = sys_env_arg_type_string;
-  } else if (object_isKindOfClass(value, [NXDate class])) {
+  } else if (date != Nil && object_isKindOfClass(value, date)) {
     type = sys_env_arg_type_date;
   } else if (object_isKindOfClass(value, [NXNumberBool class])) {
     type = sys_env_arg_type_bool;

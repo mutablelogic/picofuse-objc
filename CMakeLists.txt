@@ -78,6 +78,16 @@ endif()
 # does .c files. (CMake doesn't know that, so CMAKE_OBJC_STANDARD has no effect.)
 add_compile_options(-Wall -Wextra $<$<COMPILE_LANGUAGE:OBJC>:-std=gnu11>)
 
+# On a board, smaller code: a release is built for size rather than speed, and each
+# function and variable is in a section of its own, so a program's --gc-sections
+# drops those it doesn't use, rather than keeping a whole object file for one
+if(CMAKE_CROSSCOMPILING)
+    foreach(_lang C OBJC)
+        set(CMAKE_${_lang}_FLAGS_RELEASE "-Os -DNDEBUG")
+    endforeach()
+    add_compile_options(-ffunction-sections -fdata-sections)
+endif()
+
 # The devices a program's built for, described in JSON, for the examples, which are
 # built for PICO_BOARD
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake)

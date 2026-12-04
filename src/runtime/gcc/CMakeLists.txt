@@ -14,6 +14,7 @@ add_library(${NAME} STATIC
     Protocol.m
     protocol.c
     statics.c
+    unwind.c
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(${NAME} PUBLIC PkgConfig::PICOFUSE_SYS)
