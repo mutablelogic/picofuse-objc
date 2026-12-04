@@ -1,9 +1,10 @@
 // NXVolume and NXFileManager: volumes in memory, LittleFS and FAT, with their types,
 // labels and space; a file written and read back, described, listed, moved and removed;
 // directories; the tree, with the volumes as its root's directories, paths on each,
-// and moving between them refused; volumes from JSON, in memory, and those which can't
-// be refused; and, on a host, a disk image formatted, written, and mounted again with
-// what was written, and mounted from JSON.
+// and moving between them refused; the board's volumes, which a file manager releases
+// with it; volumes from JSON, in memory, and those which can't be refused; and, on a
+// host, a disk image formatted, written, and mounted again with what was written, and
+// mounted from JSON.
 #include <Filesystem/Filesystem.h>
 #include <string.h>
 #include <test/test.h>
@@ -46,6 +47,11 @@ static NXVolume *decode(const char *json) {
 // Volumes from JSON: in memory, formatted with a type and a label, and those which
 // can't be
 static void check_json(void) {
+#if SIZE_MAX < UINT64_MAX
+  // 2^41 + 64 KiB, whose blocks would wrap to 128 where a size_t is 32 bits, and be
+  // formatted, first, while there's room for it
+  test_assert(decode("{\"size\": 2199023321088, \"type\": \"littlefs\"}") == nil);
+#endif
   NXVolume *volume = decode("{\"size\": 131072, \"type\": \"fat\", \"label\": \"JSON\"}");
   test_assert(volume != nil && [volume type] == NXVolumeTypeFAT);
   test_assert_strequal([[volume label] cStr], "JSON");
@@ -161,6 +167,26 @@ static void check_tree(void) {
   test_assert([[files contentsOfDirectoryAtPath:@"/"] count] == 1);
 }
 
+// The board's volumes: on a Presto with a card, its volume, kept after the file manager
+// which mounted it is released, is unmounted with it, and its calls fail, and the card's
+// mounted again by another. Elsewhere, or without a card, there are none.
+static void check_board(void) {
+  NXFileManager *files = [[NXFileManager alloc] initWithBoard];
+  test_assert(files != nil);
+  NXVolume *sd = [[files volumeNamed:@"sd"] retain];
+  sys_printf("[filesystem_001] the board's volumes: %s\n", [[[files volumeNames] description] cStr]);
+  [files release];
+  if (sd != nil) {
+    test_assert([sd label] == nil && [sd size] == 0);
+    test_assert([sd contentsOfDirectoryAtPath:@"/"] == nil);
+    files = [[NXFileManager alloc] initWithBoard];
+    test_assert([files volumeNamed:@"sd"] != nil && [files volumeNamed:@"sd"] != sd);
+    test_assert([[files volumeNamed:@"sd"] label] != nil);
+    [files release];
+    [sd release];
+  }
+}
+
 #if !defined(SYSTEM_NAME_PICO)
 // A disk image, formatted, and mounted again with what was written
 static void check_image(void) {
@@ -213,6 +239,9 @@ test_main(0) {
   [pool release];
   pool = [[NXAutoreleasePool alloc] init];
   check_tree();
+  [pool release];
+  pool = [[NXAutoreleasePool alloc] init];
+  check_board();
   [pool release];
   pool = [[NXAutoreleasePool alloc] init];
   check_json();

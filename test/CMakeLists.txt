@@ -696,6 +696,9 @@ objc_executable(filesystem_003
     LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
               picofuse-objc-filesystem
 )
+if(PICO_BOARD STREQUAL "pimoroni_presto")
+    target_compile_definitions(filesystem_003 PRIVATE PRESTO_SD) # "sd" is the slot's
+endif()
 if(CMAKE_CROSSCOMPILING)
     add_test(NAME filesystem_003
         COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg

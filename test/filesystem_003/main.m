@@ -1,7 +1,9 @@
 // The devices JSON's volumes: NXApplicationMain, with NXApplicationFeatureDevices and
-// NXApplicationFeatureFiles, makes the file manager with the volume the JSON describes,
-// in memory, mounted at its key, which isn't taken for a device, and skips one which
-// can't be made.
+// NXApplicationFeatureFiles, makes the file manager with the volumes the JSON describes,
+// in memory, mounted at their keys, which aren't taken for devices, and skips one which
+// can't be made, and one whose name can't be mounted, which is released before the
+// next, as only two can be mounted at once. On a Presto, "sd" is the slot's, not the
+// JSON's.
 #include <Application/Application.h>
 #include <Devices/Devices.h>
 #include <Filesystem/Filesystem.h>
@@ -9,7 +11,9 @@
 
 static const char devices[] = "{ \"volumes\": {"
                               "  \"scratch\": { \"size\": 65536, \"type\": \"littlefs\" },"
-                              "  \"bad\": { \"type\": \"ntfs\" } } }";
+                              "  \"bad\": { \"type\": \"ntfs\" },"
+                              "  \"a/b\": { \"size\": 65536, \"type\": \"littlefs\" },"
+                              "  \"sd\": { \"size\": 65536, \"type\": \"littlefs\" } } }";
 
 __attribute__((constructor)) static void register_devices(void) {
   NXDeviceManagerRegister("filesystem_003", devices);
@@ -26,8 +30,15 @@ __attribute__((constructor)) static void register_devices(void) {
   NXLog(@"[filesystem_003] volumes: %@", [files volumeNames]);
   int status = 1;
   NXVolume *scratch = [files volumeNamed:@"scratch"];
-  if (scratch != nil && [scratch type] == NXVolumeTypeLittleFS &&
-      [files volumeNamed:@"bad"] == nil && [[application deviceManager] inputs] != nil &&
+  NXVolume *sd = [files volumeNamed:@"sd"];
+#if defined(PRESTO_SD)
+  BOOL sdOK = sd == nil || [sd type] != NXVolumeTypeLittleFS; // the slot's card, if it has one
+#else
+  BOOL sdOK = sd != nil && [sd type] == NXVolumeTypeLittleFS; // the JSON's
+#endif
+  if (sdOK && scratch != nil && [scratch type] == NXVolumeTypeLittleFS &&
+      [files volumeNamed:@"bad"] == nil && [files volumeNamed:@"a/b"] == nil &&
+      [[files volumeNames] count] <= 2 && [[application deviceManager] inputs] != nil &&
       [[[application deviceManager] inputs] count] == 0) {
     NXStream *file = [files openFileAtPath:@"/scratch/hello.txt"
                                       mode:NXFileModeWrite | NXFileModeCreate];
