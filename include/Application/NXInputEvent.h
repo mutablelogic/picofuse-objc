@@ -43,13 +43,28 @@ typedef enum {
 } NXInputEventKind;
 
 /**
+ * @brief What kind of device sent an input event, as picofuse's HID classifies it.
+ * @ingroup Application
+ */
+typedef enum {
+  NXInputDeviceKindUnknown = 0, ///< Anything else, or it isn't known
+  NXInputDeviceKindKeyboard,    ///< A keyboard
+  NXInputDeviceKindMouse,       ///< A mouse
+  NXInputDeviceKindJoystick,    ///< A game's buttons or pad, such as a Display Pack's
+                                ///< buttons, or a Qw/ST Pad
+  NXInputDeviceKindTouchscreen, ///< A touchscreen
+  NXInputDeviceKindSensor,      ///< A sensor
+} NXInputDeviceKind;
+
+/**
  * @brief What an input sends its target, which is an NXKeyEvent, an NXMoveEvent or an
- * NXSensorEvent: one method can take any of them, and check which it is with -kind.
+ * NXSensorEvent: one method can take any of them, and check which it is with
+ * -eventKind, and what sent it with -deviceKind.
  * @ingroup Application
  *
  * \code
  * - (void)input:(NXInputEvent *)event {
- *   switch ([event kind]) {
+ *   switch ([event eventKind]) {
  *   case NXInputEventKindKey:
  *     if ([(NXKeyEvent *)event isPressed]) {
  *       ...
@@ -70,13 +85,20 @@ typedef enum {
  */
 @interface NXInputEvent : NXObject {
 @private
-  id _source; ///< What sent it, which is retained
+  id _source;                    ///< What sent it, which is retained
+  NXInputDeviceKind _deviceKind; ///< What kind of device sent it
 }
 
 /**
  * @brief Returns what kind it is, and so which class.
  */
-- (NXInputEventKind)kind;
+- (NXInputEventKind)eventKind;
+
+/**
+ * @brief Returns what kind of device sent it, such as NXInputDeviceKindJoystick for a
+ * game's buttons, so a program can take A from them, and not from a keyboard.
+ */
+- (NXInputDeviceKind)deviceKind;
 
 /**
  * @brief Returns what sent it, such as an SDLWindow.

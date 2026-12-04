@@ -1,0 +1,5 @@
+{
+  "board": "pimoroni_picolipo_16mb",
+  "display": { "@class": "PimoroniDisplayPack" },
+  "pad": { "@class": "QwSTPad" }
+}

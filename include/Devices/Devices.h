@@ -26,5 +26,6 @@
 #include "WaveshareEPaper97.h"
 #include "LinuxInput.h"
 #include "BME680Sensor.h"
+#include "QwSTPad.h"
 
 #endif

@@ -34,12 +34,16 @@ static NXKeyModifiers modifiers(hid_state_t state) {
   [super dealloc];
 }
 
-- (NXInputEventKind)kind {
+- (NXInputEventKind)eventKind {
   return NXInputEventKindKey;
 }
 
 - (id)source {
   return _source;
+}
+
+- (NXInputDeviceKind)deviceKind {
+  return _deviceKind;
 }
 
 @end
@@ -56,6 +60,26 @@ static NXKeyModifiers modifiers(hid_state_t state) {
 + (NXInputEvent *)eventWithMetric:(const hid_metric_t *)metric;
 @end
 
+// The kind of device which sent an event, from its HID class
+static NXInputDeviceKind device_kind(const hid_device_t *device) {
+  hid_class_t hid_class = hid_class_unknown;
+  hid_device_info(device, NULL, NULL, NULL, &hid_class);
+  switch (hid_class) {
+  case hid_class_keyboard:
+    return NXInputDeviceKindKeyboard;
+  case hid_class_mouse:
+    return NXInputDeviceKindMouse;
+  case hid_class_joystick:
+    return NXInputDeviceKindJoystick;
+  case hid_class_touchscreen:
+    return NXInputDeviceKindTouchscreen;
+  case hid_class_sensor:
+    return NXInputDeviceKindSensor;
+  default:
+    return NXInputDeviceKindUnknown;
+  }
+}
+
 @implementation NXInputEvent (Private)
 
 + (NXInputEvent *)eventWithHIDEvent:(const hid_event_t *)event source:(id)source {
@@ -69,6 +93,7 @@ static NXKeyModifiers modifiers(hid_state_t state) {
   }
   if (input != nil) {
     input->_source = [source retain];
+    input->_deviceKind = device_kind(event->device);
   }
   return input;
 }
@@ -125,7 +150,7 @@ static NXKeyModifiers modifiers(hid_state_t state) {
 
 @implementation NXKeyEvent
 
-- (NXInputEventKind)kind {
+- (NXInputEventKind)eventKind {
   return NXInputEventKindKey;
 }
 
@@ -160,7 +185,7 @@ static NXKeyModifiers modifiers(hid_state_t state) {
 
 @implementation NXMoveEvent
 
-- (NXInputEventKind)kind {
+- (NXInputEventKind)eventKind {
   return NXInputEventKindMove;
 }
 
@@ -194,7 +219,7 @@ static NXKeyModifiers modifiers(hid_state_t state) {
   [super dealloc];
 }
 
-- (NXInputEventKind)kind {
+- (NXInputEventKind)eventKind {
   return NXInputEventKindSensor;
 }
 

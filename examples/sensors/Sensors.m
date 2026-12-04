@@ -22,7 +22,7 @@
 
 // Each reading of each quantity, such as temp, which a sensor's read for
 - (void)input:(NXInputEvent *)event {
-  if ([event kind] != NXInputEventKindSensor) {
+  if ([event eventKind] != NXInputEventKindSensor) {
     return;
   }
   NXSensorEvent *reading = (NXSensorEvent *)event;
