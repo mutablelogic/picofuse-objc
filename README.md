@@ -58,7 +58,7 @@ has its display from `[[application deviceManager] display]`, as
 * `PICO_DISPLAY` names the display, with picofuse's names, from [devices/](devices)
 * `devices.json` has the program's settings for it, such as `"partial": 20`
 * `PICO_DEVICES` names a file of settings for this hardware, such as
-  `{ "display": { "vcom": 1710 } }`, and on a host, so does `--devices`
+  `{ "display": { "vcom": -1.71 } }`, and on a host, so does `--devices`
 * only the classes they name are linked: see
   [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
 

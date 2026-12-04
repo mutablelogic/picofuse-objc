@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief The sizes of Pico Display Pack.

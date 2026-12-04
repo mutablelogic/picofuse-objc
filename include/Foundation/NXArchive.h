@@ -90,6 +90,7 @@ typedef enum {
   BOOL _read;         ///< YES once the decoder has read the stream
   NXArchiveFormat _format; ///< JSON or binary
   BOOL _top;          ///< YES once the value at the top of a binary archive is done
+  BOOL _given;        ///< YES for a decoder of an object read already, rather than a stream
 }
 
 /**
@@ -159,6 +160,12 @@ typedef enum {
  * @brief Returns what the first error was, or nil if there hasn't been one.
  */
 - (NXString *)failure;
+
+/**
+ * @brief Fails the archive, if it hasn't already, such as when a value which is
+ * decoded is out of range for the object, so it's nil.
+ */
+- (void)failWithReason:(NXString *)reason;
 
 /**
  * @brief Sets the deepest that objects can be nested, which is 32 to start with. Set

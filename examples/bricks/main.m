@@ -14,7 +14,7 @@
 // Presto at 480x480 and 200 MHz, an Inky Pack's fastest refreshes, and on e-paper, 20
 // partial refreshes between full ones. On e-paper, it's black on white, and slower, as
 // it's only redrawn a few times a second. A file of settings for this hardware, such as
-// { "display": { "vcom": 1710 } } for the 9.7" HAT, from its cable, is merged over
+// { "display": { "vcom": -1.71 } } for the 9.7" HAT, from its cable, is merged over
 // them, from PICO_DEVICES in CMake, or on a host, --devices.
 //
 // On Linux, --input names an input device, such as a touchscreen or a mouse, which

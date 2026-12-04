@@ -290,6 +290,15 @@ static void objects(void) {
   test_assert(merged->x == 7 && ((Point3 *)merged)->z == 8);
   archive = [NXArchive JSONDecoderWithObject:@"x"];
   test_assert([archive decodeObjectOfClass:[Point class] forKey:nil] == nil && [archive failed]);
+
+  // Its limits can be set before it decodes, and an object can fail it
+  NXMap *nested = decode([NXMap class], "{\"origin\":{\"x\":1}}");
+  archive = [NXArchive JSONDecoderWithObject:nested];
+  [archive setMaximumDepth:1];
+  test_assert([archive decodeObjectOfClass:[Config class] forKey:nil] == nil && [archive failed]);
+  archive = [NXArchive JSONDecoderWithObject:nested];
+  [archive failWithReason:@"out of range"];
+  test_assert([archive failed] && [[archive failure] isEqual:@"out of range"]);
 }
 
 static void decoding(void) {

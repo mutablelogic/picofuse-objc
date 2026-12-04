@@ -45,8 +45,8 @@
 
 // Its settings are rotate, partial, and speed: default, medium, fast or turbo
 - (id)initWithArchive:(NXArchive *)archive {
-  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
-  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
+  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0, UINT8_MAX);
   NXString *speed = [archive decodeObjectOfClass:[NXString class] forKey:@"speed"];
   if ([archive failed]) {
     [self release];

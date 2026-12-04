@@ -223,9 +223,8 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
     // Read already, so it has no stream, which isn't a failure here
     [archive->_failure release];
     archive->_failure = nil;
-    archive->_read = YES;
+    archive->_given = YES;
     archive->_root = [object retain];
-    archive->_current = archive->_root;
   }
   return archive;
 }
@@ -289,6 +288,10 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
 - (NXString *)failure {
   [self failed];
   return _failure;
+}
+
+- (void)failWithReason:(NXString *)reason {
+  [self fail:@"%@", reason];
 }
 
 - (void)setMaximumDepth:(unsigned)depth {
@@ -887,7 +890,10 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
     }
     return NO;
   }
-  if (!_read) {
+  if (!_read && _given) {
+    _read = YES;
+    _current = _root;
+  } else if (!_read) {
     _read = YES;
     NXScanner *scanner =
         [[NXScanner alloc] initWithStream:_stream

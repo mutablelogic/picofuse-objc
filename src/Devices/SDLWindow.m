@@ -126,8 +126,8 @@
 // Its settings are title, width and height, which are 320x240 without them
 - (id)initWithArchive:(NXArchive *)archive {
   NXString *title = [archive decodeObjectOfClass:[NXString class] forKey:@"title"];
-  NXSize size = NXMakeSize((uint16_t)NXDisplaySetting(archive, @"width", 320),
-                           (uint16_t)NXDisplaySetting(archive, @"height", 240));
+  NXSize size = NXMakeSize((uint16_t)NXDisplaySetting(archive, @"width", 320, UINT16_MAX),
+                           (uint16_t)NXDisplaySetting(archive, @"height", 240, UINT16_MAX));
   if ([archive failed]) {
     [self release];
     return nil;

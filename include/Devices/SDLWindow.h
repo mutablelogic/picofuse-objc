@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief A window on a Mac or Linux with SDL 2: a display, and its keyboard and mouse.

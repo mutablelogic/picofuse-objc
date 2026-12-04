@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief Waveshare's 9.7inch e-Paper HAT, on a Raspberry Pi: a 1200x825 e-paper display

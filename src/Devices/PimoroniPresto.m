@@ -90,9 +90,9 @@
 // Its settings are size, 240 or 480, which is 240 without it, rotate, and clock, in
 // MHz, 150 or 200, which is as it is without it
 - (id)initWithArchive:(NXArchive *)archive {
-  uint16_t size = (uint16_t)NXDisplaySetting(archive, @"size", 240);
-  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
-  uint32_t mhz = NXDisplaySetting(archive, @"clock", 0);
+  uint16_t size = (uint16_t)NXDisplaySetting(archive, @"size", 240, UINT16_MAX);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
+  uint32_t mhz = NXDisplaySetting(archive, @"clock", 0, UINT32_MAX);
   if ([archive failed]) {
     [self release];
     return nil;

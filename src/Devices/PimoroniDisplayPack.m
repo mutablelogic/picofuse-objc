@@ -53,7 +53,7 @@
 // 90 without it
 - (id)initWithArchive:(NXArchive *)archive {
   float inches = [archive containsKey:@"inches"] ? [archive decodeFloat32ForKey:@"inches"] : 1.14f;
-  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 90);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 90, UINT16_MAX);
   if ([archive failed]) {
     [self release];
     return nil;

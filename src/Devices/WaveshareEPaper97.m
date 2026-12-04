@@ -6,6 +6,7 @@
 #define PIN_RST 17
 #define PIN_HRDY 24
 #define SPI_HZ 12000000
+#define VCOM_MAX 5 // the most negative VCOM, in volts
 
 @implementation WaveshareEPaper97
 
@@ -66,12 +67,19 @@
 ///////////////////////////////////////////////////////////////////////////////
 // DISPLAY DEVICE
 
-// Its settings are vcom, from its cable, rotate, partial, and fast, for partial
-// refreshes in black and white, rather than in grays
+// Its settings are vcom, in volts, as on its cable, such as -1.71, rotate, partial, and
+// fast, for partial refreshes in black and white, rather than in grays
 - (id)initWithArchive:(NXArchive *)archive {
-  uint16_t vcom = (uint16_t)NXDisplaySetting(archive, @"vcom", 0);
-  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
-  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0);
+  float volts = [archive decodeFloat32ForKey:@"vcom"];
+  if (volts > 0 || volts < -VCOM_MAX) {
+    [archive failWithReason:[NXString stringWithFormat:@"vcom is %@ volts, not from 0 to -%u, "
+                                                       @"as on the panel's cable",
+                                                       [NXNumber numberWithFloat32:volts],
+                                                       (unsigned)VCOM_MAX]];
+  }
+  uint16_t vcom = (uint16_t)(-volts * 1000.0f + 0.5f);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
+  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0, UINT8_MAX);
   BOOL fast = [archive decodeBoolForKey:@"fast"];
   if ([archive failed]) {
     [self release];

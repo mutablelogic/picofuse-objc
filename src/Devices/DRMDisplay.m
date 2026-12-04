@@ -31,7 +31,7 @@
 // Its settings are device, such as /dev/dri/card1, or the first without it, and rotate
 - (id)initWithArchive:(NXArchive *)archive {
   NXString *device = [archive decodeObjectOfClass:[NXString class] forKey:@"device"];
-  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
   if ([archive failed]) {
     [self release];
     return nil;
