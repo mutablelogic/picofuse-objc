@@ -28,6 +28,30 @@ static BOOL is_subclass(Class cls, Class of) {
   return NO;
 }
 
+// NXData and NXDate, or Nil if a program doesn't link them: looked up by name, so
+// archiving doesn't link them, with their dependencies, for a program which has
+// neither, such as one which only reads JSON settings
+static Class data_class(void) {
+  static Class cls = Nil;
+  if (cls == Nil) {
+    cls = objc_lookupClass("NXData");
+  }
+  return cls;
+}
+
+static Class date_class(void) {
+  static Class cls = Nil;
+  if (cls == Nil) {
+    cls = objc_lookupClass("NXDate");
+  }
+  return cls;
+}
+
+// YES if an object is of a class, which may be Nil, as it isn't linked
+static BOOL is_kind(id object, Class cls) {
+  return cls != Nil && object_isKindOfClass(object, cls);
+}
+
 static BOOL is_archiving(Class cls) {
   return class_conformsTo(cls, (objc_protocol_t *)@protocol(NXArchiving));
 }
@@ -406,7 +430,7 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
   if (object_isKindOfClass(object, [NXNumber class])) {
     return [self encodeNumber:object forKey:key];
   }
-  if (object_isKindOfClass(object, [NXData class])) {
+  if (is_kind(object, data_class())) {
     NXString *base64 = [object base64String];
     if (base64 == nil) {
       [self fail:@"not enough memory for %@", key];
@@ -414,7 +438,7 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
     }
     return [self beginValueForKey:key] && [self writeQuoted:base64];
   }
-  if (object_isKindOfClass(object, [NXDate class])) {
+  if (is_kind(object, date_class())) {
     return [self beginValueForKey:key] &&
            [self writeQuoted:[object stringWithFormat:NXDateFormatISO8601]];
   }
@@ -1076,18 +1100,18 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
   if (cls == Nil) {
     return [[value retain] autorelease];
   }
-  if (is_subclass(cls, [NXData class])) {
+  if (is_subclass(cls, data_class())) {
     NXData *data = object_isKindOfClass(value, [NXString class])
-                       ? [NXData dataWithBase64String:value]
+                       ? [(id)data_class() dataWithBase64String:value]
                        : nil;
     if (data == nil) {
       [self fail:@"%@ isn't base64", key];
     }
     return data;
   }
-  if (is_subclass(cls, [NXDate class])) {
+  if (is_subclass(cls, date_class())) {
     NXDate *date = object_isKindOfClass(value, [NXString class])
-                       ? [NXDate dateWithString:value format:NXDateFormatISO8601]
+                       ? [(id)date_class() dateWithString:value format:NXDateFormatISO8601]
                        : nil;
     if (date == nil) {
       [self fail:@"%@ isn't an ISO 8601 date", key];
@@ -1243,12 +1267,12 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
     return [self writeHash:"NXString"] && [self writeVarint:length] &&
            [self write:[object cStr] length:length];
   }
-  if (object_isKindOfClass(object, [NXData class])) {
+  if (is_kind(object, data_class())) {
     size_t length = [object length];
     return [self writeHash:"NXData"] && [self writeVarint:length] &&
            (length == 0 || [self write:[object bytes] length:length]);
   }
-  if (object_isKindOfClass(object, [NXDate class])) {
+  if (is_kind(object, date_class())) {
     return [self writeHash:"NXDate"] &&
            [self writeLittle:(uint64_t)[object seconds] size:8] &&
            [self writeLittle:(uint32_t)[object nanoseconds] size:4] &&
@@ -1413,7 +1437,10 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
     } else if (hash == name_hash("NXString")) {
       object = [[[NXString alloc] initWithBytes:bytes length:length] autorelease];
     } else {
-      object = [NXData dataWithBytes:bytes length:length];
+      object = [(id)data_class() dataWithBytes:bytes length:length];
+      if (object == nil) {
+        [self fail:@"data needs NXData, which isn't linked"];
+      }
     }
     sys_free(bytes);
   } else if (hash == name_hash("NXDate")) {
@@ -1423,8 +1450,12 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
       if ((int32_t)nanoseconds < 0 || nanoseconds >= 1000000000) {
         [self fail:@"a date isn't valid"];
       } else {
-        object = [[NXDate dateWithSeconds:(int64_t)seconds nanoseconds:(int32_t)nanoseconds]
+        object = [[(id)date_class() dateWithSeconds:(int64_t)seconds
+                                         nanoseconds:(int32_t)nanoseconds]
             dateWithTimeZoneOffset:(int32_t)(uint32_t)offset];
+        if (object == nil) {
+          [self fail:@"a date needs NXDate, which isn't linked"];
+        }
       }
     }
   } else if (hash == name_hash("NXNumber")) {

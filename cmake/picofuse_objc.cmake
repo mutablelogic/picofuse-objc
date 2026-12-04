@@ -92,6 +92,15 @@ macro(picofuse_objc_executable)
         endif()
         add_compile_options($<$<COMPILE_LANGUAGE:OBJC>:-std=gnu11>)
 
+        # On a board, each function and variable in a section of its own, so what
+        # isn't used is dropped, and built for size without a build type
+        if(CMAKE_CROSSCOMPILING)
+            add_compile_options(-ffunction-sections -fdata-sections)
+            if(NOT CMAKE_BUILD_TYPE)
+                add_compile_options(-Os)
+            endif()
+        endif()
+
         # Link a board's programs with the Arm GNU toolchain. noexecstack, as the
         # linker warns otherwise about objects in its C library.
         if(CMAKE_CROSSCOMPILING)

@@ -8,6 +8,10 @@ static NXString *string_of(const char *cStr) {
   return cStr == NULL || cStr[0] == '\0' ? nil : [NXString stringWithCString:cStr];
 }
 
+#if !defined(SYSTEM_NAME_PICO)
+// The command line's parsing and usage, where there is one: a Pico has none, so its
+// flags are their defaults, and these aren't linked
+
 // The value picofuse parsed for a flag, which it has checked is of the flag's type
 static id value_of(sys_env_arg_t *parsed, NXArgument *flag, const char *name, const char *text) {
   bool b;
@@ -33,7 +37,10 @@ static id value_of(sys_env_arg_t *parsed, NXArgument *flag, const char *name, co
     if (!sys_env_arg_parse_date(parsed, name, &date)) {
       return nil;
     }
-    return [[NXDate dateWithSeconds:date.seconds nanoseconds:date.nanoseconds]
+    // NXDate's looked up by name, so it isn't linked without a flag which is a date,
+    // whose default is one
+    return [[(id)objc_lookupClass("NXDate") dateWithSeconds:date.seconds
+                                               nanoseconds:date.nanoseconds]
         dateWithTimeZoneOffset:date.tzoffset];
   default:
     return nil;
@@ -56,6 +63,7 @@ static NXString *default_text(NXArgument *flag) {
     return [value description];
   }
 }
+#endif
 
 // Checks every flag is an NXArgument, and no name, long or short, is another flag's,
 // as picofuse looks a flag up by either. Returns their defaults by long name, or nil
@@ -93,6 +101,7 @@ static NXMap *defaults_of(NXArray *flags, NXString **error) {
   return values;
 }
 
+#if !defined(SYSTEM_NAME_PICO)
 // picofuse's flags, which end with one without a name, and are freed with sys_free.
 // Their strings are the flags' own, or in the autorelease pool.
 static sys_env_arg_flag_t *table_of(NXArray *flags, BOOL defaults) {
@@ -113,6 +122,7 @@ static sys_env_arg_flag_t *table_of(NXArray *flags, BOOL defaults) {
   }
   return table;
 }
+#endif
 
 @implementation NXEnvironment
 
@@ -156,6 +166,9 @@ static sys_env_arg_flag_t *table_of(NXArray *flags, BOOL defaults) {
   if (_argc <= 1) {
     return values;
   }
+#if defined(SYSTEM_NAME_PICO)
+  return values;
+#else
 
   // Without defaults, so those which aren't given are NULL
   size_t count = [flags count];
@@ -205,9 +218,16 @@ static sys_env_arg_flag_t *table_of(NXArray *flags, BOOL defaults) {
     return nil;
   }
   return values;
+#endif
 }
 
 - (BOOL)writeUsageToStream:(NXStream *)stream flags:(NXArray *)flags {
+#if defined(SYSTEM_NAME_PICO)
+  // There's no command line, so no usage of it
+  (void)stream;
+  (void)flags;
+  return NO;
+#else
   sys_iostream_t *iostream = [stream stream];
   if (iostream == NULL || defaults_of(flags, NULL) == nil) {
     return NO;
@@ -219,6 +239,7 @@ static sys_env_arg_flag_t *table_of(NXArray *flags, BOOL defaults) {
   BOOL written = sys_env_arg_usage(table, iostream);
   sys_free(table);
   return written;
+#endif
 }
 
 - (NXArray *)arguments {
