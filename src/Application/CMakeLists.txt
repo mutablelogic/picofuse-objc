@@ -7,6 +7,7 @@ add_library(${NAME} STATIC
     NXPin.m
     NXInputEvent.m
     NXAnalogInput.m
+    NXBuzzer.m
     NXLight.m
     NXSerialPort.m
     NXStreamSource.m

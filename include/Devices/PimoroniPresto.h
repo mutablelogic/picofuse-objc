@@ -71,6 +71,12 @@ typedef enum {
 - (NXLight *)backlight;
 
 /**
+ * @brief Returns its buzzer, a piezo. The buzzer retains the Presto, so it's there
+ * while the buzzer is.
+ */
+- (NXBuzzer *)buzzer;
+
+/**
  * @brief Sets what's sent each touch, or nil for none, and returns NO, changing
  * nothing, if the selector isn't a method of the target which takes one object. The
  * touchscreen's set up once it's attached with a target, and if it doesn't answer, it's

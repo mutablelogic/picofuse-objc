@@ -23,6 +23,7 @@
 #include "NXPin.h"
 #include "NXInputEvent.h"
 #include "NXAnalogInput.h"
+#include "NXBuzzer.h"
 #include "NXLight.h"
 #include "NXSerialPort.h"
 #include "NXStreamSource.h"

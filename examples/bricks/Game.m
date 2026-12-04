@@ -7,6 +7,19 @@
 #define CURSOR 6        // a mouse's pointer, where it hovers
 #define SPEED 0.0006f   // the ball's speed: the display's height every 1.7 seconds
 #define PAPER_SPEED 0.25f // and on e-paper, slower, as it changes three times a second
+#define TONE_MS 40      // how long a brick's tone sounds for
+
+// Each row's tone as one of its bricks breaks, from the top row down: A, G, E, D and C
+static const uint32_t tones[] = {1760, 1568, 1319, 1175, 1047};
+
+// A tune as the wall's built again: each note's frequency and how long it's held, in
+// milliseconds, each with a short gap after it. C, E, G, C and G, and then C held.
+#define NOTE_GAP_MS 20
+static const struct {
+  uint32_t frequency;
+  uint32_t ms;
+} tune[] = {{523, 90}, {659, 90}, {784, 90}, {1047, 140}, {784, 90}, {1047, 300}};
+#define TUNE_NOTES (sizeof(tune) / sizeof(tune[0]))
 
 @interface Game ()
 - (void)setUpForSize:(NXSize)size;
@@ -19,6 +32,7 @@
 
 - (void)dealloc {
   [_light release];
+  [_buzzer release];
   [_display release];
   [_ball release];
   [_wall release];
@@ -41,14 +55,18 @@
   }
 
   // The input of every device, such as the display's keyboard and mouse, touchscreen
-  // or buttons, or a Linux input device, and the display's own LED
+  // or buttons, or a Linux input device, and the display's own LED and buzzer
   [[application deviceManager] setTarget:self selector:@selector(input:)];
   if ([_display respondsToSelector:@selector(light)]) {
     _light = [[(id)_display light] retain];
   }
+  if ([_display respondsToSelector:@selector(buzzer)]) {
+    _buzzer = [[(id)_display buzzer] retain];
+  }
   [self setUpForSize:[_display size]];
   [_display setDelegate:self];
   _moved = sys_timestamp_ms();
+  _note = TUNE_NOTES; // no tune until the wall's built again
   NXLog(@"Breaking bricks on %ux%u, until it's interrupted", [_display size].width,
         [_display size].height);
   [[NXTimer timerWithInterval:TICK_MS * NXMillisecond
@@ -111,6 +129,14 @@
       [_wall build];
       _build = 0;
       rebuilt = YES;
+      _note = 0;
+      _noteAt = now;
+    }
+    if (_note < TUNE_NOTES && now >= _noteAt) {
+      [_buzzer toneWithFrequency:tune[_note].frequency
+                        duration:tune[_note].ms * NXMillisecond];
+      _noteAt = now + tune[_note].ms + NOTE_GAP_MS;
+      _note++;
     }
     if (_held || now < _rest) {
       ms = 0; // it's being dragged, or resting where it was let go
@@ -149,6 +175,10 @@
   }
   if (breaks > 0 && _light != nil) {
     [_light setColor:[[_colors objectAtIndex:row % [_colors count]] colorWithOpacity:0.25f]];
+  }
+  if (breaks > 0) {
+    [_buzzer toneWithFrequency:tones[row % (sizeof(tones) / sizeof(tones[0]))]
+                      duration:TONE_MS * NXMillisecond];
   }
   if (is.origin.x != was.origin.x || is.origin.y != was.origin.y) {
     [_display setNeedsDisplayInRect:was];
