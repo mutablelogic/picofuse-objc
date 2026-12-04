@@ -11,7 +11,7 @@ typedef struct {
   const char *path; // in the path split, or "/"
 } split_t;
 
-// NO if it isn't absolute; the root's name is empty
+// NO if it isn't absolute, or starts with "//"; the root's name is empty
 static BOOL split(NXString *path, split_t *out) {
   const char *s = path == nil ? NULL : [path cStr];
   if (s == NULL || s[0] != '/') {
@@ -20,7 +20,7 @@ static BOOL split(NXString *path, split_t *out) {
   const char *name = s + 1;
   const char *slash = strchr(name, '/');
   size_t length = slash == NULL ? strlen(name) : (size_t)(slash - name);
-  if (length > FS_PATH_MAX) {
+  if (length > FS_PATH_MAX || (length == 0 && slash != NULL)) {
     return NO;
   }
   memcpy(out->name, name, length);
@@ -125,7 +125,7 @@ static BOOL valid_name(NXString *name) {
     return [NXFileInfo directoryWithPath:@"/"];
   }
   NXVolume *volume = [self volumeForPath:path split:&at];
-  return [volume infoForPath:at.path volumeName:at.name];
+  return volume == nil ? nil : [volume infoForPath:at.path volumeName:at.name];
 }
 
 - (NXArray *)contentsOfDirectoryAtPath:(NXString *)path {
@@ -139,7 +139,7 @@ static BOOL valid_name(NXString *name) {
     return contents;
   }
   NXVolume *volume = [self volumeForPath:path split:&at];
-  return [volume contentsOfDirectoryAtPath:at.path volumeName:at.name];
+  return volume == nil ? nil : [volume contentsOfDirectoryAtPath:at.path volumeName:at.name];
 }
 
 - (BOOL)createDirectoryAtPath:(NXString *)path {

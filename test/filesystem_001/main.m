@@ -100,6 +100,10 @@ static void check_tree(void) {
   test_assert_strequal([[info path] cStr], "/b");
   test_assert([files infoForPath:@"/c"] == nil);
   test_assert([files infoForPath:@"relative"] == nil);
+  test_assert([files infoForPath:nil] == nil);
+  test_assert([files infoForPath:@"//b"] == nil);
+  test_assert([files contentsOfDirectoryAtPath:@"//"] == nil);
+  test_assert([files contentsOfDirectoryAtPath:nil] == nil);
 
   // Paths on each, in the tree
   test_assert([files createDirectoryAtPath:@"/a/logs"]);
