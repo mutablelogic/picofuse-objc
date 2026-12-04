@@ -12,4 +12,4 @@ include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 
 project(userbutton C)
 
-picofuse_objc_executable(NAME userbutton SOURCES main.m)
+picofuse_objc_executable(NAME userbutton SOURCES main.m Button.m)

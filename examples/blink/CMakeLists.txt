@@ -12,4 +12,4 @@ include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 
 project(blink C)
 
-picofuse_objc_executable(NAME blink SOURCES main.m)
+picofuse_objc_executable(NAME blink SOURCES main.m Blinker.m)

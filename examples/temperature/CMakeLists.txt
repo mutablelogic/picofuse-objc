@@ -12,4 +12,4 @@ include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 
 project(temperature C)
 
-picofuse_objc_executable(NAME temperature SOURCES main.m)
+picofuse_objc_executable(NAME temperature SOURCES main.m Thermometer.m)

@@ -37,8 +37,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 // STARTING
 
-- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
-  (void)reset;
+- (void)applicationDidStart:(NXApplication *)application {
   // The display it's built for (see host.json, presto.json...), and NXDeviceManager's logged what to
   // check if there isn't one
   _display = [[[application deviceManager] display] retain];

@@ -53,8 +53,7 @@ A typical "Hello, World" program in PicoFuse might look like this:
 
 @implementation HelloWorld
 
-- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
-  (void)reset;
+- (void)applicationDidStart:(NXApplication *)application {
   NXLog(@"Hello world");
   [application terminateWithStatus:0];
 }
@@ -67,7 +66,7 @@ You can see the full example in the [examples/helloworld](../examples/helloworld
 
 * The `HelloWorld.m` file contains the implementation of the `HelloWorld` class;
   * The `@implementation` of the `HelloWorld` class consists of one or more methods which are called;
-  * The framework handles the application lifecycle, calling the appropriate methods such as `applicationDidStart:watchdogReset:` when the application starts.
+  * The framework handles the application lifecycle, calling the appropriate methods such as `applicationDidStart:` when the application starts.
   * The application can be terminated by calling `[application terminateWithStatus:]`.
   * Square brackets deliniate a method call to a specific object, with named arguments.
 
