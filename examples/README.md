@@ -49,7 +49,7 @@ bricks has a JSON file for each display it's built for, with its board, if it is
 
 bricks in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bricks, so build the others one by one.
 
-The examples in an installation are built against that installation, wherever it was unpacked. Copied elsewhere, they're built against `/opt/picofuse`, unless `-D PICOFUSE_PREFIX` names another. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
+The examples are built against `/opt/picofuse`, or the installation `PICOFUSE_SDK` names, with `-D PICOFUSE_SDK=<dir>` or in the environment. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.
 
 ## Running on a board
 

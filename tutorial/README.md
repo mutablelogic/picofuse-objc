@@ -83,7 +83,7 @@ cmake -S /opt/picofuse/examples -B build
 cmake --build build
 ```
 
-Use the flag `-D PICOFUSE_PREFIX=/opt/picofuse` if your installation is elsewhere.
+If your installation isn't in `/opt/picofuse`, set `PICOFUSE_SDK` to it, with `-D PICOFUSE_SDK=<dir>` or in the environment.
 To run any example, use `./build/examples/helloworld`
 
 To compile for a supported Pico board, you need to specify the target board using the `-D DEVICES` option. For example, to compile for the Pimoroni Presto, you would use:
