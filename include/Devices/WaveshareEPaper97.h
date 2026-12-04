@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief Waveshare's 9.7inch e-Paper HAT, on a Raspberry Pi: a 1200x825 e-paper display
@@ -19,7 +20,7 @@
  *
  * \headerfile WaveshareEPaper97.h Devices/Devices.h
  */
-@interface WaveshareEPaper97 : NXDisplay {
+@interface WaveshareEPaper97 : NXDisplay <NXDisplayDevice> {
 @private
   void *_panel;   ///< picofuse's dev_it8951_t
   void *_spi;     ///< Its SPI device

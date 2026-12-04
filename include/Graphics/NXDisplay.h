@@ -86,6 +86,12 @@
 - (NXSize)size;
 
 /**
+ * @brief Returns YES for e-paper, which keeps its picture, and is slow to change it:
+ * its partial refreshes may only draw black and white, so draw in those.
+ */
+- (BOOL)isEPaper;
+
+/**
  * @brief Returns the delegate, which isn't retained.
  */
 - (id<NXDisplayDelegate>)delegate;

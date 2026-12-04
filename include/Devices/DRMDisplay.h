@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief A whole screen on Linux, through a DRM device, such as a Raspberry Pi's
@@ -19,7 +20,7 @@
  *
  * \headerfile DRMDisplay.h Devices/Devices.h
  */
-@interface DRMDisplay : NXDisplay
+@interface DRMDisplay : NXDisplay <NXDisplayDevice>
 
 /**
  * @brief Returns a display on the first DRM device, /dev/dri/card0, or nil if there's

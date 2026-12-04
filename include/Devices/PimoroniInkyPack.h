@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief How fast an Inky Pack refreshes: faster leaves a little more of what was there.
@@ -28,7 +29,7 @@ typedef enum {
  *
  * \headerfile PimoroniInkyPack.h Devices/Devices.h
  */
-@interface PimoroniInkyPack : NXDisplay {
+@interface PimoroniInkyPack : NXDisplay <NXDisplayDevice> {
 @private
   void *_pack; ///< picofuse's dev_inkypack_t
 }

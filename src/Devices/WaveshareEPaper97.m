@@ -1,10 +1,12 @@
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/it8951.h>
 #include <picofuse/hw.h>
 
 #define PIN_RST 17
 #define PIN_HRDY 24
 #define SPI_HZ 12000000
+#define VCOM_MAX 5 // the most negative VCOM, in volts
 
 @implementation WaveshareEPaper97
 
@@ -59,6 +61,44 @@
     hw_deviceio_deinit(_spi);
     _spi = NULL;
   }
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are vcom, in volts, as on its cable, such as -1.71, rotate, partial, and
+// fast, for partial refreshes in black and white, rather than in grays
+- (id)initWithArchive:(NXArchive *)archive {
+  float volts = [archive decodeFloat32ForKey:@"vcom"];
+  if (volts > 0 || volts < -VCOM_MAX) {
+    [archive failWithReason:[NXString stringWithFormat:@"vcom is %@ volts, not from 0 to -%u, "
+                                                       @"as on the panel's cable",
+                                                       [NXNumber numberWithFloat32:volts],
+                                                       (unsigned)VCOM_MAX]];
+  }
+  uint16_t vcom = (uint16_t)(-volts * 1000.0f + 0.5f);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
+  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0, UINT8_MAX);
+  BOOL fast = [archive decodeBoolForKey:@"fast"];
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithVCOM:vcom rotation:rotation partial:partial fast:fast];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  (void)archive;
+  return YES;
+}
+
++ (NXString *)displayHint {
+  return @"Is the HAT attached, with SPI enabled?";
+}
+
+- (BOOL)isEPaper {
+  return YES;
 }
 
 @end

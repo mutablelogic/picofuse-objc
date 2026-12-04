@@ -1,4 +1,5 @@
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/ssd1677.h>
 #include <picofuse/hw.h>
 
@@ -58,6 +59,34 @@
     hw_deviceio_deinit(_spi);
     _spi = NULL;
   }
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are rotate and partial
+- (id)initWithArchive:(NXArchive *)archive {
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0, UINT16_MAX);
+  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0, UINT8_MAX);
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithRotation:rotation partial:partial];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  (void)archive;
+  return YES;
+}
+
++ (NXString *)displayHint {
+  return @"Is the HAT attached, with SPI enabled?";
+}
+
+- (BOOL)isEPaper {
+  return YES;
 }
 
 @end

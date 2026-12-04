@@ -17,7 +17,7 @@
 
 @implementation Game
 
-// The display's flags, and its input's, are the hardware's
+// The flags of the input on Linux, as the display's from NXDeviceManager
 + (NXArray *)commandLineFlags {
   return [Hardware commandLineFlags];
 }
@@ -37,14 +37,22 @@
 ///////////////////////////////////////////////////////////////////////////////
 // STARTING
 
-- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
-  (void)reset;
-  _display = [[Hardware displayWithFlags:[application flags] target:self] retain];
+- (void)applicationDidStart:(NXApplication *)application {
+  // The display it's built for (see host.json, presto.json...), and NXDeviceManager's logged what to
+  // check if there isn't one
+  _display = [[[application deviceManager] display] retain];
   if (_display == nil || ![application attachDisplay:_display]) {
     [application terminateWithStatus:1];
     return;
   }
-  _light = [[Hardware lightOfDisplay:_display] retain];
+
+  // Its own keyboard and mouse, or touchscreen, if it has them, and its own LED
+  if ([_display respondsToSelector:@selector(setTarget:selector:)]) {
+    [(id)_display setTarget:self selector:@selector(input:)];
+  }
+  if ([_display respondsToSelector:@selector(light)]) {
+    _light = [[(id)_display light] retain];
+  }
   _input = [[Hardware inputWithFlags:[application flags] display:_display target:self] retain];
   [self setUpForSize:[_display size]];
   [_display setDelegate:self];
@@ -68,7 +76,7 @@
                             (uint16_t)(size.height / 3));
   _wall = [[Wall alloc] initWithFrame:frame brickWidth:(uint16_t)(ball * 3) gap:gap];
 
-  BOOL paper = [Hardware isPaper];
+  BOOL paper = [_display isEPaper];
   float speed = SPEED * size.height * (paper ? PAPER_SPEED : 1.0f);
   _ball = [[Ball alloc] initWithSize:ball speed:speed within:size];
 

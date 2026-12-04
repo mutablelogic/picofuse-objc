@@ -1,0 +1,170 @@
+# picofuse_objc_devices.cmake: the devices a program's built for, described in a JSON
+# file beside its sources, which DEVICES names: such as presto for presto.json, or
+# host.json without it. The file has the board, if it isn't for the host, and the
+# devices which NXDeviceManager makes, with their settings:
+#
+#   { "board": "pimoroni_presto",
+#     "display": { "@class": "PimoroniPresto", "size": 480, "clock": 200 } }
+#
+# Each device is a JSON object, whose "@class" is its class, and whose other keys are
+# its settings. A list of them is several to choose from, of which the first which can
+# be had is used, such as a window, or else the whole screen, on a host. Only the
+# classes it names are linked. Included by picofuse_objc.cmake.
+
+# The JSON file, beside the program's sources, by its name without .json, or for a
+# program without one, such as helloworld, the board, such as pico_w. Without it,
+# it's host.json, for the host.
+set(DEVICES "" CACHE STRING "The devices, as the name of a JSON file beside the program, or a board")
+
+# _picofuse_objc_devices_classes(<json> <variable>)
+#
+# Appends every "@class" in a JSON value, at any depth, to <variable>.
+function(_picofuse_objc_devices_classes JSON VARIABLE)
+    set(_classes ${${VARIABLE}})
+    string(JSON _type TYPE "${JSON}")
+    if(_type STREQUAL "OBJECT" OR _type STREQUAL "ARRAY")
+        string(JSON _length LENGTH "${JSON}")
+        if(_length GREATER 0)
+            math(EXPR _last "${_length} - 1")
+            foreach(_index RANGE ${_last})
+                set(_key ${_index})
+                if(_type STREQUAL "OBJECT")
+                    string(JSON _key MEMBER "${JSON}" ${_index})
+                endif()
+                string(JSON _value GET "${JSON}" "${_key}")
+                string(JSON _value_type TYPE "${JSON}" "${_key}")
+                if(_key STREQUAL "@class" AND _type STREQUAL "OBJECT")
+                    if(NOT _value_type STREQUAL "STRING" OR NOT _value MATCHES "^[A-Za-z_][A-Za-z0-9_]*$")
+                        message(FATAL_ERROR "\"@class\": ${_value} isn't a class's name")
+                    endif()
+                    list(APPEND _classes ${_value})
+                elseif(_value_type STREQUAL "OBJECT" OR _value_type STREQUAL "ARRAY")
+                    _picofuse_objc_devices_classes("${_value}" _classes)
+                endif()
+            endforeach()
+        endif()
+    endif()
+    set(${VARIABLE} ${_classes} PARENT_SCOPE)
+endfunction()
+
+# _picofuse_objc_devices_read(<file> <json> <board>)
+#
+# Reads a JSON file into <json>, and its "board" into <board>, or "" for the host, or
+# fails if it isn't a JSON object.
+function(_picofuse_objc_devices_read FILE JSON BOARD)
+    file(READ "${FILE}" _json)
+    string(JSON _type ERROR_VARIABLE _error TYPE "${_json}")
+    if(_error)
+        message(FATAL_ERROR "${FILE} isn't JSON: ${_error}")
+    elseif(NOT _type STREQUAL "OBJECT")
+        message(FATAL_ERROR "${FILE} isn't a JSON object")
+    endif()
+    string(JSON _board ERROR_VARIABLE _error GET "${_json}" board)
+    if(_error)
+        set(_board "")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FILE}")
+    set(${JSON} "${_json}" PARENT_SCOPE)
+    set(${BOARD} "${_board}" PARENT_SCOPE)
+endfunction()
+
+# picofuse_objc_devices_board(<variable>)
+#
+# Sets <variable> to the board DEVICES is for, or "" for the host: its file's "board",
+# beside the sources, or in a directory below, for a build of several programs, such
+# as the examples, or else DEVICES itself, if picofuse is installed for a board of that
+# name.
+function(picofuse_objc_devices_board VARIABLE)
+    set(_board "")
+    if(DEVICES)
+        set(_file "${CMAKE_CURRENT_SOURCE_DIR}/${DEVICES}.json")
+        if(NOT EXISTS "${_file}")
+            file(GLOB _files "${CMAKE_CURRENT_SOURCE_DIR}/*/${DEVICES}.json")
+            list(SORT _files)
+            list(LENGTH _files _count)
+            if(_count GREATER 0)
+                list(GET _files 0 _file)
+            endif()
+        endif()
+        if(EXISTS "${_file}")
+            _picofuse_objc_devices_read("${_file}" _json _board)
+        elseif(EXISTS "${PICOFUSE_PREFIX}/lib/${DEVICES}/pkgconfig")
+            set(_board "${DEVICES}")
+        else()
+            message(FATAL_ERROR "DEVICES is ${DEVICES}, but there's no ${DEVICES}.json, and "
+                "picofuse isn't installed for a board of that name in ${PICOFUSE_PREFIX}")
+        endif()
+    endif()
+    set(${VARIABLE} "${_board}" PARENT_SCOPE)
+endfunction()
+
+# picofuse_objc_devices_file(<directory> <variable>)
+#
+# Sets <variable> to the program's file DEVICES names in <directory>, or host.json
+# without it, or "" if it hasn't one.
+function(picofuse_objc_devices_file DIRECTORY VARIABLE)
+    set(_name "${DEVICES}")
+    if(NOT _name)
+        set(_name host)
+    endif()
+    set(_file "${DIRECTORY}/${_name}.json")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_file}")
+    if(NOT EXISTS "${_file}")
+        set(_file "")
+    endif()
+    set(${VARIABLE} "${_file}" PARENT_SCOPE)
+endfunction()
+
+# picofuse_objc_devices(<target> <file>)
+#
+# Adds a source to <target> which registers the devices <file> describes with
+# NXDeviceManager, and references the classes it names, so they're linked. Its board
+# has to be PICO_BOARD, the one being built for. <target> links the Devices framework,
+# and is built with NXApplicationFeatureDevices.
+function(picofuse_objc_devices TARGET FILE)
+    _picofuse_objc_devices_read("${FILE}" _json _board)
+    get_filename_component(_name "${FILE}" NAME)
+    if(NOT "${_board}" STREQUAL "${PICO_BOARD}")
+        set(_for "the host")
+        if(PICO_BOARD)
+            set(_for "${PICO_BOARD}")
+        endif()
+        set(_its "the host")
+        if(_board)
+            set(_its "${_board}")
+        endif()
+        message(FATAL_ERROR "${TARGET}: ${_name} is for ${_its}, but this is built for ${_for}")
+    endif()
+
+    # The classes it names, each once
+    set(_classes)
+    _picofuse_objc_devices_classes("${_json}" _classes)
+    list(REMOVE_DUPLICATES _classes)
+
+    # The source: the JSON as a string, registered from a constructor, before main(),
+    # and a function which is kept, though it's never called, which references the
+    # classes, so they're linked
+    string(REPLACE "\\" "\\\\" _json "${_json}")
+    string(REPLACE "\"" "\\\"" _json "${_json}")
+    string(REPLACE "\n" "\\n\"\n    \"" _json "${_json}")
+    set(_source "// Generated by picofuse_objc_devices() for ${TARGET}, from ${_name}\n")
+    string(APPEND _source "#include <Devices/Devices.h>\n\n")
+    string(APPEND _source "static const char _devices[] =\n    \"${_json}\";\n\n")
+    string(APPEND _source "__attribute__((used)) static void _link_classes(void) {\n")
+    foreach(_class IN LISTS _classes)
+        string(APPEND _source "  (void)[${_class} class];\n")
+    endforeach()
+    string(APPEND _source "}\n\n__attribute__((constructor)) static void _register_devices(void) {\n")
+    string(APPEND _source "  NXDeviceManagerRegister(\"${_name}\", _devices);\n}\n")
+    set(_generated "${CMAKE_CURRENT_BINARY_DIR}/${TARGET}_devices.m")
+    set(_existing)
+    if(EXISTS "${_generated}")
+        file(READ "${_generated}" _existing)
+    endif()
+    if(NOT _existing STREQUAL _source)
+        file(WRITE "${_generated}" "${_source}")
+    endif()
+    target_sources(${TARGET} PRIVATE "${_generated}")
+    list(JOIN _classes " " _classes_text)
+    message(STATUS "${TARGET}: devices from ${_name}: ${_classes_text}")
+endfunction()

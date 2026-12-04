@@ -53,8 +53,7 @@ A typical "Hello, World" program in PicoFuse might look like this:
 
 @implementation HelloWorld
 
-- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
-  (void)reset;
+- (void)applicationDidStart:(NXApplication *)application {
   NXLog(@"Hello world");
   [application terminateWithStatus:0];
 }
@@ -67,7 +66,7 @@ You can see the full example in the [examples/helloworld](../examples/helloworld
 
 * The `HelloWorld.m` file contains the implementation of the `HelloWorld` class;
   * The `@implementation` of the `HelloWorld` class consists of one or more methods which are called;
-  * The framework handles the application lifecycle, calling the appropriate methods such as `applicationDidStart:watchdogReset:` when the application starts.
+  * The framework handles the application lifecycle, calling the appropriate methods such as `applicationDidStart:` when the application starts.
   * The application can be terminated by calling `[application terminateWithStatus:]`.
   * Square brackets deliniate a method call to a specific object, with named arguments.
 
@@ -83,20 +82,20 @@ cmake -S /opt/picofuse/examples -B build
 cmake --build build
 ```
 
-Use the flag `-D PICOFUSE_PREFIX=/opt/picofuse` if your installation is elsewhere.
-To run any example, use `./build/examples/helloworld`
+If your installation isn't in `/opt/picofuse`, set `PICOFUSE_SDK` to it, with `-D PICOFUSE_SDK=<dir>` or in the environment.
+To run any example, use `./build/helloworld/helloworld`
 
-To compile for a supported Pico board, you need to specify the target board using the `-D PICO_BOARD` option. For example, to compile for the Pimoroni Presto, you would use:
+To compile for a supported Pico board, you need to specify the target board using the `-D DEVICES` option. For example, to compile for the Pimoroni Presto, you would use:
 
 ```sh
-cmake -S /opt/picofuse/examples -B build -D PICO_BOARD=pimoroni_presto
+cmake -S /opt/picofuse/examples -B build -D DEVICES=pimoroni_presto
 cmake --build build
 ```
 
 To upload any example to a supported Pico board, use `picotool`:
 
 ```sh
-/opt/picofuse/bin/picotool load -x build/examples/helloworld.elf 
+/opt/picofuse/bin/picotool load -x build/helloworld/helloworld.elf
 ```
 
 There's further information on the examples [here](../examples/README.md).

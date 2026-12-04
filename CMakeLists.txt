@@ -78,15 +78,26 @@ endif()
 # does .c files. (CMake doesn't know that, so CMAKE_OBJC_STANDARD has no effect.)
 add_compile_options(-Wall -Wextra $<$<COMPILE_LANGUAGE:OBJC>:-std=gnu11>)
 
+# The devices a program's built for, described in JSON, for the examples, which are
+# built for PICO_BOARD
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake)
+
 # Install rules
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/install.cmake)
 
 # What a program outside this tree builds with: see examples/helloworld
-install(FILES ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc.cmake DESTINATION cmake)
+install(FILES ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc.cmake
+              ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake DESTINATION cmake)
 
 # The examples' sources, built from the installation with examples/CMakeLists.txt
 install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/examples/ DESTINATION examples
     PATTERN "build*" EXCLUDE)
+
+# The tutorial, beside the examples it links to, without GitBook's own files
+install(FILES ${CMAKE_CURRENT_LIST_DIR}/tutorial/README.md
+              ${CMAKE_CURRENT_LIST_DIR}/tutorial/INSTALLATION.md
+              ${CMAKE_CURRENT_LIST_DIR}/tutorial/SUMMARY.md
+              ${CMAKE_CURRENT_LIST_DIR}/tutorial/pix_ui.md DESTINATION tutorial)
 
 # Objective-C runtime
 add_subdirectory(src/runtime/gcc)

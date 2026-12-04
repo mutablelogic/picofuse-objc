@@ -281,6 +281,24 @@ static void objects(void) {
   Config *empty = decode([Config class], "{\"name\":null}");
   test_assert(empty != nil && empty->name == nil && !empty->enabled && empty->ratio == 0);
   test_assert(empty->origin == nil && empty->points == nil);
+
+  // From what's been read already, such as several files merged, with "@class" too
+  NXMap *read = decode([NXMap class], "{\"@class\":\"Point3\",\"x\":7,\"z\":8}");
+  NXArchive *archive = [NXArchive JSONDecoderWithObject:read];
+  Point *merged = [archive decodeObjectOfClass:[Point class] forKey:nil];
+  test_assert(![archive failed] && object_getClass(merged) == [Point3 class]);
+  test_assert(merged->x == 7 && ((Point3 *)merged)->z == 8);
+  archive = [NXArchive JSONDecoderWithObject:@"x"];
+  test_assert([archive decodeObjectOfClass:[Point class] forKey:nil] == nil && [archive failed]);
+
+  // Its limits can be set before it decodes, and an object can fail it
+  NXMap *nested = decode([NXMap class], "{\"origin\":{\"x\":1}}");
+  archive = [NXArchive JSONDecoderWithObject:nested];
+  [archive setMaximumDepth:1];
+  test_assert([archive decodeObjectOfClass:[Config class] forKey:nil] == nil && [archive failed]);
+  archive = [NXArchive JSONDecoderWithObject:nested];
+  [archive failWithReason:@"out of range"];
+  test_assert([archive failed] && [[archive failure] isEqual:@"out of range"]);
 }
 
 static void decoding(void) {

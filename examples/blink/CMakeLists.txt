@@ -2,15 +2,14 @@
 # interrupted. Built as examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)
 
-# The installation they're in, wherever it was unpacked, which has picofuse's helper,
-# or else /opt/picofuse, as from the source
-get_filename_component(_picofuse_prefix "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-if(NOT EXISTS "${_picofuse_prefix}/cmake/picofuse_executable.cmake")
-    set(_picofuse_prefix "/opt/picofuse")
+# The installation of picofuse and picofuse-objc: PICOFUSE_SDK, in CMake or the
+# environment, or else /opt/picofuse
+set(PICOFUSE_SDK "$ENV{PICOFUSE_SDK}" CACHE PATH "The installation of picofuse and picofuse-objc")
+if(NOT PICOFUSE_SDK)
+    set(PICOFUSE_SDK /opt/picofuse)
 endif()
-set(PICOFUSE_PREFIX "${_picofuse_prefix}" CACHE PATH "Prefix of the picofuse installation")
-include("${PICOFUSE_PREFIX}/cmake/picofuse_objc.cmake")
+include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 
 project(blink C)
 
-picofuse_objc_executable(NAME blink SOURCES main.m)
+picofuse_objc_executable(NAME blink SOURCES main.m Blinker.m)

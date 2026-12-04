@@ -1,0 +1,4 @@
+{
+  "board": "pimoroni_picolipo_16mb",
+  "display": { "@class": "PimoroniDisplayPack", "inches": 2.8 }
+}

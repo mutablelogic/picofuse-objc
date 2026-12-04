@@ -1,6 +1,19 @@
 # picofuse-objc
 
-Objective-C Framework for Event-Driven Embedded System Development
+Picofuse is an SDK for developing embedded systems. You can use it to build
+applications that run on various boards and hosts, leveraging Objective-C and the
+provided frameworks. See the [examples](examples) for how to get started:
+
+1. Download the SDK from the [releases](https://github.com/mutablelogic/picofuse-objc/releases)
+   on GitHub, for your host.
+2. Unpack it in `/opt`, or another absolute path of your choice.
+3. Set the `PICOFUSE_SDK` environment variable to the installation path, if it's
+   not `/opt/picofuse`.
+4. Create your project from a copy of an example in the `examples` directory, such
+   as `helloworld`.
+5. Run `make` to build your project on the host, or `make DEVICES=<device>` to build
+   for a specific device: one of the project's JSON files, such as `presto` for
+   `presto.json`, or a board, such as `pico_w`.
 
 ## Documentation
 
@@ -26,7 +39,7 @@ Each release has a tarball for each host: `linux-amd64`, `linux-arm64` (which
 covers a Raspberry Pi) and `darwin-arm64`. Each is a whole `picofuse/` tree, to
 unpack in `/opt`: picofuse and picofuse-objc for the host, with `picotool` and
 `testrunner`, and for each board in [boards.txt](boards.txt), with the
-[examples](examples). A release is built with picofuse's release of the same
+[examples](examples) and the [tutorial](tutorial). A release is built with picofuse's release of the same
 tag, so picofuse is tagged first.
 
 ## Building
@@ -37,20 +50,42 @@ same place, so that the two make up one installation. That's `/opt/picofuse`,
 unless you set `PREFIX` to another absolute path for both.
 
 This builds and installs the Objective-C runtime and the Foundation, Application,
-Graphics and Devices frameworks:
+Graphics, Devices and Network frameworks:
 
 * `lib/<target>/libpicofuse-objc-gcc.a`, `-foundation.a`, `-application.a`,
-  `-graphics.a` and `-devices.a`, with a `pkg-config` file for each in
+  `-graphics.a`, `-devices.a` and `-network.a`, with a `pkg-config` file for each in
   `lib/<target>/pkgconfig/`. `<target>` is the board, or the host (e.g.
   `darwin-arm64`)
 * `include/runtime/`, `include/Foundation/`, `include/Application/`,
-  `include/Graphics/` and `include/Devices/` - their headers
+  `include/Graphics/`, `include/Devices/` and `include/Network/` - their headers
+* `cmake/picofuse_objc.cmake` and `cmake/picofuse_objc_devices.cmake` - what a
+  program builds with
+* `examples/` and `tutorial/` - the [examples](examples), and the
+  [tutorial](tutorial), whose links to them work in the installation too
 
 A program links a framework other than Application with
 `picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
-it uses, and Devices brings Graphics with it: see [examples/bricks](examples/bricks),
-whose display `PICO_DISPLAY` names, as for picofuse's tests. A window on a Mac or Linux
-needs SDL3, which picofuse finds when it's built.
+it uses, and Devices brings Graphics with it. A window on a Mac or Linux needs SDL3,
+which picofuse finds when it's built.
+
+A program describes its hardware in a JSON file beside its sources, one for each
+setup, such as [examples/bricks/presto.json](examples/bricks/presto.json):
+
+```json
+{ "board": "pimoroni_presto",
+  "display": { "@class": "PimoroniPresto", "size": 480, "clock": 200 } }
+```
+
+* `DEVICES` names the file: `make DEVICES=presto`, or `-D DEVICES=presto`
+* without it, it's `host.json`, with no board, for the host
+* `"board"` is the board it's built for, so a program doesn't need `PICO_BOARD`
+* a program without a file, such as helloworld, takes a board: `DEVICES=pico_w`
+* with `NXApplicationFeatureDevices`, `[[application deviceManager] display]` is
+  its display, and only the classes it names are linked
+* on a host, `--devices <file>` adds settings, such as a panel's `"vcom"`
+* see [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
+
+The frameworks themselves are still built for a board with `PICO_BOARD`, below.
 
 ### Mac
 

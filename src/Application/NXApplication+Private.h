@@ -6,6 +6,9 @@
 // The command line and the flags' values, from NXApplicationMain
 - (void)setEnvironment:(NXEnvironment *)environment flags:(NXMap *)flags;
 
+// The devices, from NXApplicationMain, which is retained
+- (void)setDeviceManager:(NXDeviceManager *)deviceManager;
+
 // YES to poll picofuse's hardware from the run loop, which feeds the watchdog
 - (void)setHardware:(BOOL)hardware;
 

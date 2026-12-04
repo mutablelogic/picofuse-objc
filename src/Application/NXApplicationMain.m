@@ -151,6 +151,49 @@ static NXArray *flags_of(Class delegateClass) {
   return ((NXArray * (*)(id, SEL)) imp)(delegateClass, selector);
 }
 
+// The Devices framework's manager's class, with NXApplicationFeatureDevices: it's
+// found by name, as Application can't link Devices, and is linked when the program
+// has the JSON file of devices DEVICES names (see picofuse_objc_devices.cmake)
+static Class manager_class(NXApplicationFeatures features) {
+  if (!(features & NXApplicationFeatureDevices)) {
+    return Nil;
+  }
+  Class cls = objc_lookupClass("NXDeviceManager");
+  if (cls == Nil) {
+    write_line(@"NXApplicationMain: there's no NXDeviceManager: build with "
+               @"FRAMEWORKS Devices, and a JSON file of devices beside its sources");
+  }
+  return cls;
+}
+
+// The delegate's flags, and the manager's, if there's one
+static NXArray *all_flags(Class delegateClass, Class managerClass) {
+  NXArray *flags = flags_of(delegateClass);
+  NXArray *managed = managerClass == Nil ? nil : flags_of(managerClass);
+  if ([managed count] == 0) {
+    return flags;
+  }
+  NXArray *all = [NXArray array];
+  for (id flag in flags) {
+    [all appendObject:flag];
+  }
+  for (id flag in managed) {
+    [all appendObject:flag];
+  }
+  return all;
+}
+
+// The manager, made with the flags' values, which is retained
+static id make_manager(Class managerClass, NXMap *values) {
+  SEL selector = @selector(initWithFlags:);
+  id manager = [managerClass alloc];
+  if (manager == nil) {
+    return nil;
+  }
+  void (*imp)(void) = (void (*)(void))objc_msg_lookup(manager, selector);
+  return ((id (*)(id, SEL, NXMap *))imp)(manager, selector, values);
+}
+
 int NXApplicationMain(int argc, char **argv, NXApplicationFeatures features,
                       Class delegateClass) {
 #if defined(SYSTEM_NAME_PICO)
@@ -182,15 +225,22 @@ int NXApplicationMain(int argc, char **argv, NXApplicationFeatures features,
     write_line(@"NXApplicationMain: the delegate isn't an NXApplicationDelegate");
   } else {
     // The command line
+    Class managerClass = manager_class(features);
     NXEnvironment *environment = [NXEnvironment environmentWithArgc:argc argv:argv];
-    NXMap *values =
-        environment == nil ? nil : parse(environment, flags_of(delegateClass), &status);
+    NXMap *values = environment == nil
+                        ? nil
+                        : parse(environment, all_flags(delegateClass, managerClass), &status);
     if (values != nil) {
+      // The flags, and the devices, before the delegate's made, so it can have them
+      [application setEnvironment:environment flags:values];
+      if (managerClass != Nil) {
+        id manager = make_manager(managerClass, values);
+        [application setDeviceManager:manager];
+        [manager release];
+      }
       delegate = [[delegateClass alloc] init];
       if (delegate == nil) {
         write_line(@"NXApplicationMain: the delegate couldn't be made");
-      } else {
-        [application setEnvironment:environment flags:values];
       }
     }
   }
@@ -234,6 +284,7 @@ int NXApplicationMain(int argc, char **argv, NXApplicationFeatures features,
     [application setDelegate:nil];
     [delegate release];
   }
+  [application setDeviceManager:nil];
 
   // The hardware stops once the delegate and the pool are released, which may have
   // pins. The system keeps running, as on a Pico sys_exit() halts, so this couldn't

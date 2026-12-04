@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Graphics/NXDisplay.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief The system clock a Presto sets as it starts.
@@ -35,7 +36,7 @@ typedef enum {
  *
  * \headerfile PimoroniPresto.h Devices/Devices.h
  */
-@interface PimoroniPresto : NXDisplay {
+@interface PimoroniPresto : NXDisplay <NXDisplayDevice> {
 @private
   void *_presto; ///< picofuse's dev_presto_t
   id _target;    ///< Retained, or nil
