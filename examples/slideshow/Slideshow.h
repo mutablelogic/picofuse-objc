@@ -7,6 +7,7 @@
 @interface Slideshow : NXObject <NXApplicationDelegate, NXDisplayDelegate> {
 @private
   NXDisplay *_display;
+  NXBuzzer *_buzzer; // the display's own, if it has one
   NXFileManager *_files;
   NXVolume *_card;  // the card's volume, kept so another card's can't be at its address
   NXString *_path;  // the JPEG shown, or nil if there isn't one

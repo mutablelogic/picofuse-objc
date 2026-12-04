@@ -4,6 +4,9 @@
 #define FOLDER @"/sd" // where the JPEGs are: the top of the card
 #define TICK_MS 1000  // how often the card's looked at
 #define SHOW_MS 8000  // how long each JPEG's shown for
+#define TONE_MS 80    // how long a card's tone sounds for, high as it goes in, low out
+#define TONE_IN 1568  // G
+#define TONE_OUT 784  // and an octave lower
 
 @interface Slideshow ()
 - (NXArray *)photos;
@@ -15,6 +18,7 @@
 
 - (void)dealloc {
   [_display release];
+  [_buzzer release];
   [_files release];
   [_card release];
   [_path release];
@@ -35,6 +39,9 @@
   }
   [[application deviceManager] setTarget:self selector:@selector(input:)];
   [_display setDelegate:self];
+  if ([_display respondsToSelector:@selector(buzzer)]) {
+    _buzzer = [[(id)_display buzzer] retain];
+  }
   _card = [[_files volumeNamed:CARD] retain];
   [self step:0];
   [[NXTimer timerWithInterval:TICK_MS * NXMillisecond
@@ -100,11 +107,14 @@
 }
 
 // Looks at the card, and moves on once a JPEG's been shown for long enough. Another
-// card, even with the same names on it, starts again from its first.
+// card, even with the same names on it, starts again from its first, with a tone, high
+// as it goes in, and low as it comes out, where the display has a buzzer.
 - (void)tick:(NXTimer *)timer {
   (void)timer;
   NXVolume *card = [_files volumeNamed:CARD];
   if (card != _card) {
+    [_buzzer toneWithFrequency:card != nil ? TONE_IN : TONE_OUT
+                      duration:TONE_MS * NXMillisecond];
     [_card release];
     _card = [card retain];
     [_path release];

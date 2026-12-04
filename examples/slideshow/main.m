@@ -6,7 +6,8 @@
 //
 // The JPEGs are the files ending .jpg or .jpeg at the top of the card, in the order of
 // their names. Progressive JPEGs can't be read: they're skipped, with a message. The
-// card can be swapped while it runs, and what's on it is shown within a second.
+// card can be swapped while it runs, and what's on it is shown within a second, with
+// a tone, high as it goes in and low as it comes out, on a Presto.
 //
 // Photos are best made the display's size first, as all of each is read however small
 // it's shown, and saved once, with full-resolution color (4:4:4), as the decoder repeats
