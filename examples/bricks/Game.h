@@ -18,6 +18,8 @@
   uint64_t _moved;  // when the ball was last moved
   uint64_t _rest;   // when the ball can move again, once it's let go
   uint64_t _build;  // when to build the wall again, once it's gone, or 0
+  size_t _note;     // the next note of the tune, as the wall's built again
+  uint64_t _noteAt; // when it's played
   BOOL _held;       // the ball's being dragged
   BOOL _hovering;   // a mouse's pointer is shown, at _cursor
   NXRect _cursor;

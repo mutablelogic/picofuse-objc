@@ -12,6 +12,15 @@
 // Each row's tone as one of its bricks breaks, from the top row down: A, G, E, D and C
 static const uint32_t tones[] = {1760, 1568, 1319, 1175, 1047};
 
+// A tune as the wall's built again: each note's frequency and how long it's held, in
+// milliseconds, each with a short gap after it. C, E, G, C and G, and then C held.
+#define NOTE_GAP_MS 20
+static const struct {
+  uint32_t frequency;
+  uint32_t ms;
+} tune[] = {{523, 90}, {659, 90}, {784, 90}, {1047, 140}, {784, 90}, {1047, 300}};
+#define TUNE_NOTES (sizeof(tune) / sizeof(tune[0]))
+
 @interface Game ()
 - (void)setUpForSize:(NXSize)size;
 - (void)hoverAt:(NXPoint)point;
@@ -57,6 +66,7 @@ static const uint32_t tones[] = {1760, 1568, 1319, 1175, 1047};
   [self setUpForSize:[_display size]];
   [_display setDelegate:self];
   _moved = sys_timestamp_ms();
+  _note = TUNE_NOTES; // no tune until the wall's built again
   NXLog(@"Breaking bricks on %ux%u, until it's interrupted", [_display size].width,
         [_display size].height);
   [[NXTimer timerWithInterval:TICK_MS * NXMillisecond
@@ -119,6 +129,14 @@ static const uint32_t tones[] = {1760, 1568, 1319, 1175, 1047};
       [_wall build];
       _build = 0;
       rebuilt = YES;
+      _note = 0;
+      _noteAt = now;
+    }
+    if (_note < TUNE_NOTES && now >= _noteAt) {
+      [_buzzer toneWithFrequency:tune[_note].frequency
+                        duration:tune[_note].ms * NXMillisecond];
+      _noteAt = now + tune[_note].ms + NOTE_GAP_MS;
+      _note++;
     }
     if (_held || now < _rest) {
       ms = 0; // it's being dragged, or resting where it was let go
