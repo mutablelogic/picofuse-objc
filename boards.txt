@@ -6,3 +6,4 @@ pico2
 pico2_w
 pimoroni_presto
 pimoroni_pico_lipo2xl_w
+pimoroni_picolipo_16mb
