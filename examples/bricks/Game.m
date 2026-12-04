@@ -1,5 +1,4 @@
 #include "Game.h"
-#include "Hardware.h"
 
 #define TICK_MS 5       // how often the ball's moved, by the time since it last was
 #define MAX_MS 100      // the most time a move is for
@@ -13,17 +12,12 @@
 - (void)setUpForSize:(NXSize)size;
 - (void)hoverAt:(NXPoint)point;
 - (void)dragTo:(NXPoint)point ended:(BOOL)ended;
+- (void)nudgeAcross:(int)across down:(int)down;
 @end
 
 @implementation Game
 
-// The flags of the input on Linux, as the display's from NXDeviceManager
-+ (NXArray *)commandLineFlags {
-  return [Hardware commandLineFlags];
-}
-
 - (void)dealloc {
-  [_input release];
   [_light release];
   [_display release];
   [_ball release];
@@ -46,14 +40,12 @@
     return;
   }
 
-  // Its own keyboard and mouse, or touchscreen, if it has them, and its own LED
-  if ([_display respondsToSelector:@selector(setTarget:selector:)]) {
-    [(id)_display setTarget:self selector:@selector(input:)];
-  }
+  // The input of every device, such as the display's keyboard and mouse, touchscreen
+  // or buttons, or a Linux input device, and the display's own LED
+  [[application deviceManager] setTarget:self selector:@selector(input:)];
   if ([_display respondsToSelector:@selector(light)]) {
     _light = [[(id)_display light] retain];
   }
-  _input = [[Hardware inputWithFlags:[application flags] display:_display target:self] retain];
   [self setUpForSize:[_display size]];
   [_display setDelegate:self];
   _moved = sys_timestamp_ms();
@@ -183,13 +175,30 @@
 // INPUT
 
 // A click or drag puts the ball under the pointer, where it stays while the button's
-// held, and for a while after. A mouse's pointer is shown where it hovers. Escape
-// quits.
+// held, and for a while after. A mouse's pointer is shown where it hovers. The arrow
+// keys nudge the ball a ball's width, and again as they repeat, and Escape quits.
 - (void)input:(NXInputEvent *)event {
   if ([event isKindOfClass:[NXKeyEvent class]]) {
     NXKeyEvent *key = (NXKeyEvent *)event;
-    if ([key keycode] == KEYCODE_ESC && [key isPressed]) {
+    if (![key isPressed]) {
+      return;
+    }
+    switch ([key keycode]) {
+    case KEYCODE_ESC:
       [[NXApplication sharedApplication] terminateWithStatus:0];
+      break;
+    case KEYCODE_LEFT:
+      [self nudgeAcross:-1 down:0];
+      break;
+    case KEYCODE_RIGHT:
+      [self nudgeAcross:1 down:0];
+      break;
+    case KEYCODE_UP:
+      [self nudgeAcross:0 down:-1];
+      break;
+    case KEYCODE_DOWN:
+      [self nudgeAcross:0 down:1];
+      break;
     }
     return;
   }
@@ -232,6 +241,22 @@
     }
     was = [_ball frame];
     [_ball centerAt:point within:[_display size]];
+    is = [_ball frame];
+  }
+  [_display setNeedsDisplayInRect:was];
+  [_display setNeedsDisplayInRect:is];
+}
+
+// Moves the ball a ball's width, as if it were dragged there and let go. Its middle's
+// rounded up, as the ball centers itself on a half pixel.
+- (void)nudgeAcross:(int)across down:(int)down {
+  NXRect was, is;
+  @synchronized(self) {
+    was = [_ball frame];
+    int16_t x = (int16_t)(was.origin.x + (was.size.width + 1) / 2 + across * was.size.width);
+    int16_t y = (int16_t)(was.origin.y + (was.size.height + 1) / 2 + down * was.size.height);
+    [_ball centerAt:NXMakePoint(x, y) within:[_display size]];
+    _rest = sys_timestamp_ms() + REST_MS;
     is = [_ball frame];
   }
   [_display setNeedsDisplayInRect:was];

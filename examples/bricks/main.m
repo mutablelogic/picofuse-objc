@@ -1,7 +1,7 @@
 // Breaks bricks on a display, until it's interrupted: a ball bounces around, breaking
 // the bricks it hits, until they're all gone, and then the wall's built again.
 // Dragging, with a mouse or a finger, moves the ball, which stays where it's let go
-// for two seconds, and Escape, or closing a window, quits.
+// for two seconds. The arrow keys nudge it, and Escape, or closing a window, quits.
 //
 // The display is the one it's built for, which NXDeviceManager makes, as a JSON file
 // here describes it, with its board and settings, which DEVICES names in CMake, or
@@ -15,13 +15,12 @@
 // redrawn a few times a second. On a host, --devices names a file of settings for this
 // hardware, which is merged over it, such as { "display": { "vcom": -1.71 } }.
 //
-// On Linux, --input names an input device, such as a touchscreen or a mouse, which
-// drags the ball too, and which it has to itself. A mouse's pointer is shown where it
-// hovers, and moves at --pointer-speed, over a screen turned as --rotate says, which is
-// as the display's "rotate" turns it.
+// On Linux, a LinuxInput in the file, such as a touchscreen or a mouse, drags the ball
+// too: { "mouse": { "@class": "LinuxInput", "path": "/dev/input/event0" } }. A mouse's
+// pointer is shown where it hovers. waveshare970-keyboard.json adds a keyboard and a
+// mouse to the 9.7" HAT: set their paths for yours (see /proc/bus/input/devices).
 //
-// It's in classes of its own: Game plays it, with a Ball and a Wall, and Hardware has
-// the input on Linux. It runs a worker on every core, so the ball's moved, dragged and
+// It's in classes of its own: Game plays it, with a Ball and a Wall. It runs a worker on every core, so the ball's moved, dragged and
 // drawn at once, and the watchdog, where there's one, resets it if the run loop stops.
 #include "Game.h"
 

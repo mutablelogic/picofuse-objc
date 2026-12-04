@@ -12,6 +12,7 @@
 // The keys of the description
 #define CLASS_KEY @"@class"
 #define DISPLAY_KEY @"display"
+#define BOARD_KEY @"board"
 
 // The flag which names a file of another layer, on a host
 #define DEVICES_FLAG @"devices"
@@ -90,32 +91,48 @@ static id merge(id base, id over) {
   return merged;
 }
 
-// A display from its description, which is decoded as the class it names, or nil,
-// which is logged with what to check
-static NXDisplay *make_display(id description) {
+// A device from its description, which is decoded as the class it names, which
+// conforms to a protocol, or nil, which is logged with what to check. The key is where
+// it is in the description, such as display.
+static id make_device(NXString *key, id description, objc_protocol_t *protocol,
+                      const char *kind) {
   if (![description isKindOfClass:[NXMap class]]) {
-    NXLog(@"NXDeviceManager: a display isn't a JSON object");
+    NXLog(@"NXDeviceManager: %@ isn't a JSON object", key);
     return nil;
   }
   NXString *name = [description objectForKey:CLASS_KEY];
   Class cls = [name isKindOfClass:[NXString class]] ? objc_lookupClass([name cStr]) : Nil;
-  if (cls == Nil || !class_conformsTo(cls, (objc_protocol_t *)@protocol(NXDisplayDevice))) {
-    NXLog(@"NXDeviceManager: a display's @class, %@, isn't a display device which is linked",
-          name);
+  if (cls == Nil || !class_conformsTo(cls, protocol)) {
+    NXLog(@"NXDeviceManager: %@'s @class, %@, isn't %s which is linked", key, name, kind);
     return nil;
   }
   NXArchive *archive = [NXArchive JSONDecoderWithObject:description];
-  NXDisplay *display = [archive decodeObjectOfClass:cls forKey:nil];
-  if (display != nil && ![archive failed]) {
-    return display;
+  id device = [archive decodeObjectOfClass:cls forKey:nil];
+  if (device != nil && ![archive failed]) {
+    return device;
   }
 
   // Its settings are wrong, or it couldn't be had
   NXString *failure = [archive failure];
   if (failure != nil && ![failure hasPrefix:@"-["]) {
-    NXLog(@"NXDeviceManager: %@ can't be made: %@", name, failure);
+    NXLog(@"NXDeviceManager: %@, %@, can't be made: %@", key, name, failure);
   } else {
-    NXLog(@"NXDeviceManager: no %@: %@", name, [cls displayHint]);
+    NXLog(@"NXDeviceManager: no %@, %@: %@", key, name, [cls deviceHint]);
+  }
+  return nil;
+}
+
+// The device a key describes, or the first of several which can be had
+static id make_first_device(NXString *key, id description, objc_protocol_t *protocol,
+                            const char *kind) {
+  if (![description isKindOfClass:[NXArray class]]) {
+    return make_device(key, description, protocol, kind);
+  }
+  for (id each in description) {
+    id device = make_device(key, each, protocol, kind);
+    if (device != nil) {
+      return device;
+    }
   }
   return nil;
 }
@@ -172,22 +189,65 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
 
   // The display, or the first which can be had
   id display = [_devices objectForKey:DISPLAY_KEY];
-  if ([display isKindOfClass:[NXArray class]]) {
-    for (id each in display) {
-      if (_display == nil) {
-        _display = [make_display(each) retain];
-      }
+  if (display != nil) {
+    _display = [make_first_device(DISPLAY_KEY, display,
+                                  (objc_protocol_t *)@protocol(NXDisplayDevice), "a display")
+                    retain];
+  }
+
+  // Every other device, which sends input, attached to the application, which reads
+  // it once it runs, with a mouse's pointer kept within the display
+  _inputs = [[NXArray alloc] init];
+  NXApplication *application = [NXApplication sharedApplication];
+  for (NXString *key in [_devices allKeys]) {
+    id description = [_devices objectForKey:key];
+    if ([key isEqual:DISPLAY_KEY] || [key isEqual:BOARD_KEY]) {
+      continue;
     }
-  } else if (display != nil) {
-    _display = [make_display(display) retain];
+    id<NXInputDevice> input =
+        make_first_device(key, description, (objc_protocol_t *)@protocol(NXInputDevice),
+                          "an input device");
+    if (input == nil) {
+      continue;
+    }
+    if (_display != nil && [(id)input respondsToSelector:@selector(setPointerSize:)]) {
+      [input setPointerSize:[_display size]];
+    }
+    if (![application attachEventSource:(id<NXEventSource>)input]) {
+      NXLog(@"NXDeviceManager: %@ can't be read: %@", key, [object_getClass(input) deviceHint]);
+      continue;
+    }
+    [_inputs appendObject:input];
   }
   return self;
 }
 
 - (void)dealloc {
+  NXApplication *application = [NXApplication sharedApplication];
+  for (id input in _inputs) {
+    [application detachEventSource:input];
+  }
+  [_inputs release];
   [_display release];
   [_devices release];
   [super dealloc];
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// INPUT
+
+- (BOOL)setTarget:(id)target selector:(SEL)selector {
+  BOOL ok = YES;
+  if ([_display conformsTo:@protocol(NXInputDevice)] &&
+      ![(id<NXInputDevice>)_display setTarget:target selector:selector]) {
+    ok = NO;
+  }
+  for (id<NXInputDevice> input in _inputs) {
+    if (![input setTarget:target selector:selector]) {
+      ok = NO;
+    }
+  }
+  return ok;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -195,6 +255,10 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
 
 - (NXMap *)devices {
   return _devices;
+}
+
+- (NXArray *)inputs {
+  return _inputs;
 }
 
 - (NXDisplay *)display {

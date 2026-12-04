@@ -1,7 +1,14 @@
-#include "../Application/NXLight+Private.h"
-#include <Devices/Devices.h>
 #include "NXDisplayDevice+Private.h"
+#include "../Application/NXLight+Private.h"
 #include <picofuse/dev/pimoroni/picodisplay.h>
+
+// NXDisplay's event source methods, which draw it, which this extends with its buttons
+@interface NXDisplay (Private) <NXEventSourcePrivate>
+@end
+
+@interface PimoroniDisplayPack ()
+- (BOOL)registerButtons;
+@end
 
 @implementation PimoroniDisplayPack
 
@@ -68,8 +75,92 @@
                          forKey:@"inches"];
 }
 
-+ (NXString *)displayHint {
++ (NXString *)deviceHint {
   return @"Is a Pimoroni Pico Display Pack fitted?";
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// BUTTONS
+
+- (void)dealloc {
+  [_target release];
+  [super dealloc];
+}
+
+- (BOOL)setTarget:(id)target selector:(SEL)selector {
+  if (!NXDeviceTargetIsValid(target, selector)) {
+    return NO;
+  }
+  id old;
+  BOOL ok;
+  @synchronized(self) {
+    old = _target;
+    _target = [target retain];
+    _selector = target == nil ? NULL : selector;
+    ok = [self registerButtons];
+  }
+  [old release];
+  return ok;
+}
+
+// Its buttons, with a target, once it's attached, or NO if they can't be. Under its
+// lock.
+- (BOOL)registerButtons {
+  if (_target == nil || _hid == NULL || _buttons) {
+    return YES;
+  }
+  _buttons = dev_picodisplay_register_hid(_pack, _hid, self) ? YES : NO;
+  return _buttons;
+}
+
+// Drawn, and its buttons read, with a target: it's still drawn if they can't be
+- (BOOL)attachToHID:(hid_t *)hid {
+  if (![super attachToHID:hid]) {
+    return NO;
+  }
+  @synchronized(self) {
+    _hid = hid;
+    if (![self registerButtons]) {
+      NXLog(@"%@: its buttons can't be read", self);
+    }
+  }
+  return YES;
+}
+
+- (void)detachFromHID:(hid_t *)hid {
+  @synchronized(self) {
+    if (_buttons) {
+      NXDeviceDeregister(hid, self);
+      _buttons = NO;
+    }
+    _hid = NULL;
+  }
+  [super detachFromHID:hid];
+}
+
+// Each button is its own HID device, registered with this as its userdata
+- (BOOL)ownsEvent:(hid_event_t *)event {
+  BOOL owns;
+  @synchronized(self) {
+    owns = _buttons && event->device != NULL && hid_device_userdata(event->device) == self;
+  }
+  return owns;
+}
+
+// Presses and releases go to the target, if it's still attached
+- (void)handleEvent:(hid_event_t *)event {
+  if (![self ownsEvent:event]) {
+    return;
+  }
+  id target;
+  SEL selector;
+  @synchronized(self) {
+    target = [_target retain];
+    selector = _selector;
+  }
+  NXDeviceSendInput(target, selector, event, self);
+  [target release];
 }
 
 @end

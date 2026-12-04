@@ -8,16 +8,51 @@
 #include <Graphics/Graphics.h>
 
 /**
- * @brief A display which NXDeviceManager can make: it's decoded from its description,
+ * @brief A device which NXDeviceManager can make: it's decoded from its description,
  * with NXArchive, and says what to check when it can't be had.
  * @ingroup Devices
  */
-@protocol NXDisplayDevice <NXArchiving>
+@protocol NXDevice <NXArchiving>
 
 /**
  * @brief Returns what to check when it can't be had, such as whether it's attached.
  */
-+ (NXString *)displayHint;
++ (NXString *)deviceHint;
+
+@end
+
+/**
+ * @brief A display which NXDeviceManager can make, as "display" in its description.
+ * @ingroup Devices
+ */
+@protocol NXDisplayDevice <NXDevice>
+@end
+
+/**
+ * @brief A device which sends input, such as keys, moves or touches, as NXInputEvents
+ * whose source it is, to a target, while it's attached to the application. A display
+ * can be one too, for its own keyboard and mouse, touchscreen or buttons.
+ * @ingroup Devices
+ */
+@protocol NXInputDevice <NXDevice>
+
+/**
+ * @brief Sets what its input's sent to, or nil for nowhere.
+ * @param target What the message is sent to, which is retained, or nil.
+ * @param selector A method of the target which has an NXInputEvent as its one
+ * argument, such as -input:.
+ * @return YES, or NO if the selector isn't a method of the target which takes one
+ * object, or a device didn't answer.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
+
+@optional
+
+/**
+ * @brief Sets the size of the display a mouse's pointer moves over, which is kept
+ * within it.
+ */
+- (void)setPointerSize:(NXSize)size;
 
 @end
 
@@ -32,6 +67,12 @@
  * picofuse_objc_executable(), which links the classes it names with "@class", and no
  * others. On a host, --devices names a file which is merged over it.
  *
+ * "display" is the display, an NXDisplayDevice, and "board" the board. Every other key
+ * is a device which sends input, an NXInputDevice, such as
+ * "mouse": { "@class": "LinuxInput", "path": "/dev/input/event0" }, which the manager
+ * attaches to the application, and whose input, with the display's own, goes to the
+ * target -setTarget:selector: sets.
+ *
  * A device is a JSON object whose "@class" is its class, and whose other keys are its
  * settings, which are decoded with NXArchive: a setting which a class doesn't have is
  * left out. Where
@@ -44,8 +85,9 @@
  */
 @interface NXDeviceManager : NXObject {
 @private
-  NXMap *_devices;    ///< The layers merged
+  NXMap *_devices;     ///< The layers merged
   NXDisplay *_display; ///< The display, or nil
+  NXArray *_inputs;    ///< The other devices, which send input
 }
 
 /**
@@ -70,6 +112,22 @@
  * logged with what to check.
  */
 - (NXDisplay *)display;
+
+/**
+ * @brief Returns the devices other than the display, which send input, such as a
+ * LinuxInput, which are attached to the application, so they're read while it runs.
+ */
+- (NXArray *)inputs;
+
+/**
+ * @brief Sets what every device's input is sent to, the display's own, such as its
+ * keyboard and mouse, touchscreen or buttons, and the others', as NXInputEvents whose
+ * source is the device, or nil for nowhere. Set it when the application's started,
+ * before the display's attached.
+ * @return YES, or NO if the selector isn't a method of the target which takes one
+ * object, or a device's input can't be read.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
 
 @end
 

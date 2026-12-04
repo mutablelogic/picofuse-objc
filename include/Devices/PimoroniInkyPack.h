@@ -25,13 +25,19 @@ typedef enum {
  * it's faster (see +inkyPackWithRotation:speed:partial:), or only what was redrawn, with
  * partial refreshes. It isn't redrawn again until a refresh is done. Colors are black or
  * white, whichever is nearer. It keeps its picture without power. Its buttons
- * A, B and C, on GP12 to GP14, pressed low, can be read with NXDigitalInput, pulled up.
+ * A, B and C, on GP12 to GP14, pressed low, are sent to its target as keys, KEYCODE_A
+ * and so on, while it's attached (see -setTarget:selector:), or can be read with
+ * NXDigitalInput, pulled up.
  *
  * \headerfile PimoroniInkyPack.h Devices/Devices.h
  */
-@interface PimoroniInkyPack : NXDisplay <NXDisplayDevice> {
+@interface PimoroniInkyPack : NXDisplay <NXDisplayDevice, NXInputDevice> {
 @private
   void *_pack; ///< picofuse's dev_inkypack_t
+  id _target;    ///< Retained, or nil
+  SEL _selector; ///< Has an NXInputEvent as its argument
+  void *_hid;    ///< The application's HID while it's attached, or NULL
+  BOOL _buttons; ///< YES while its buttons are registered with HID
 }
 
 /**
@@ -69,5 +75,13 @@ typedef enum {
 - (id)initWithRotation:(uint16_t)rotation
                  speed:(PimoroniInkyPackSpeed)speed
                partial:(uint8_t)partial;
+
+/**
+ * @brief Sets what its buttons, A, B and C, are sent to while it's attached, as
+ * NXKeyEvents, or nil for nowhere.
+ * @return YES, or NO if the selector isn't a method of the target which takes one
+ * object, or the buttons can't be read.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
 
 @end

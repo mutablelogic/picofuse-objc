@@ -29,7 +29,7 @@
  *
  * \headerfile SDLWindow.h Devices/Devices.h
  */
-@interface SDLWindow : NXDisplay <NXDisplayDevice> {
+@interface SDLWindow : NXDisplay <NXDisplayDevice, NXInputDevice> {
 @private
   id _target;    ///< Retained, or nil
   SEL _selector; ///< Has an NXInputEvent as its argument

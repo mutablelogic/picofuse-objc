@@ -4,8 +4,7 @@
  * touchscreen.
  */
 #pragma once
-#include <Application/NXEventSource.h>
-#include <Foundation/Foundation.h>
+#include "NXDeviceManager.h"
 
 /**
  * @brief A Linux input device, such as a keyboard or a touchscreen, as an event source
@@ -32,9 +31,13 @@
  * change between boots, so a name in /dev/input/by-id/ or /dev/input/by-path/ is
  * steadier. Anywhere but Linux, it can't attach.
  *
+ * NXDeviceManager makes one from its description, such as { "@class": "LinuxInput",
+ * "path": "/dev/input/event0", "rotate": 90, "speed": 0.5 }, with "exclusive" true
+ * unless it's false, and a mouse's pointer kept within the display.
+ *
  * \headerfile LinuxInput.h Devices/Devices.h
  */
-@interface LinuxInput : NXObject <NXEventSource> {
+@interface LinuxInput : NXObject <NXEventSource, NXInputDevice> {
 @private
   NXString *_path; ///< The device
   id _target;      ///< Retained
@@ -56,6 +59,19 @@
  * such as -input:.
  */
 + (LinuxInput *)inputWithPath:(NXString *)path target:(id)target selector:(SEL)selector;
+
+/**
+ * @brief Sets what its input's sent to, or nil for nowhere.
+ * @return YES, or NO if the selector isn't a method of the target which takes one
+ * object.
+ */
+- (BOOL)setTarget:(id)target selector:(SEL)selector;
+
+/**
+ * @brief Sets the size of the picture a mouse's pointer moves over, turned as it was
+ * (see -setPointerSize:rotation:).
+ */
+- (void)setPointerSize:(NXSize)size;
 
 /**
  * @brief Returns the device's path.

@@ -44,7 +44,7 @@
   return YES;
 }
 
-+ (NXString *)displayHint {
++ (NXString *)deviceHint {
   return @"It needs a /dev/dri/card device it can open, as root or in the video group, "
          @"which no window system is using";
 }

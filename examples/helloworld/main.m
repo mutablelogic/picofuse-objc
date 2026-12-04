@@ -1,8 +1,13 @@
 #include "HelloWorld.h"
 #include <Application/Application.h>
 
-// Bootstrap the application, with stdio over USB on the pico
+// Define the features to enable for the application
+NXApplicationFeatures features =
+    NXApplicationFeatureStdioUSB | // Output over USB
+    NXApplicationFeatureSignals; // Enable signal handling, which quits on CTRL+C
+                                // on Mac and Linux
+
+// Bootstrap the application, with the application class to use
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureStdioUSB,
-                           [HelloWorld class]);
+  return NXApplicationMain(argc, argv, features, [HelloWorld class]);
 }
