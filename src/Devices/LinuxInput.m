@@ -1,4 +1,7 @@
 #include "NXDisplayDevice+Private.h"
+#if defined(SYSTEM_NAME_LINUX)
+#include <unistd.h>
+#endif
 
 @interface LinuxInput (Private) <NXEventSourcePrivate>
 @end
@@ -87,6 +90,16 @@
 ///////////////////////////////////////////////////////////////////////////////
 // INPUT DEVICE
 
+// YES if a device can be read, which is only on Linux
+static BOOL readable(NXString *path) {
+#if defined(SYSTEM_NAME_LINUX)
+  return access([path cStr], R_OK) == 0;
+#else
+  (void)path;
+  return NO;
+#endif
+}
+
 // Its settings are path, which it has to have, rotate, as its display's turned, speed,
 // for a mouse's pointer, which is 1 without it, and exclusive, which is true without it
 - (id)initWithArchive:(NXArchive *)archive {
@@ -97,7 +110,8 @@
   if ([path length] == 0) {
     [archive failWithReason:@"path is the device it reads, such as /dev/input/event0"];
   }
-  if ([archive failed] || (self = [super init]) == nil) {
+  // One which can't be read isn't made, so the next of several is tried
+  if ([archive failed] || !readable(path) || (self = [super init]) == nil) {
     [self release];
     return nil;
   }
@@ -109,7 +123,10 @@
 }
 
 - (BOOL)encodeWithArchive:(NXArchive *)archive {
-  return [archive encodeObject:_path forKey:@"path"];
+  return [archive encodeObject:_path forKey:@"path"] &&
+         [archive encodeUnsignedInt32:_pointerRotation forKey:@"rotate"] &&
+         [archive encodeFloat32:_pointerSpeed forKey:@"speed"] &&
+         [archive encodeBool:_exclusive forKey:@"exclusive"];
 }
 
 + (NXString *)deviceHint {

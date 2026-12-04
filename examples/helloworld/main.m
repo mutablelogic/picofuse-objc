@@ -2,15 +2,12 @@
 #include <Application/Application.h>
 
 // Define the features to enable for the application
-NXApplicationFeature features =
+NXApplicationFeatures features =
     NXApplicationFeatureStdioUSB | // Output over USB
-    NXApplicationFeatureSignal; // Enable signal handling, which quits on CTRL+C
+    NXApplicationFeatureSignals; // Enable signal handling, which quits on CTRL+C
                                 // on Mac and Linux
 
-// Define the application class to use for bootstrapping
-Class appClass = [HelloWorld class];
-
-// Bootstrap the application
+// Bootstrap the application, with the application class to use
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, features, appClass);
+  return NXApplicationMain(argc, argv, features, [HelloWorld class]);
 }

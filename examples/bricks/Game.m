@@ -247,15 +247,20 @@
   [_display setNeedsDisplayInRect:is];
 }
 
-// Moves the ball a ball's width, as if it were dragged there and let go
+// Moves the ball a ball's width, as if it were dragged there and let go. Its middle's
+// rounded up, as the ball centers itself on a half pixel.
 - (void)nudgeAcross:(int)across down:(int)down {
-  NXRect frame;
+  NXRect was, is;
   @synchronized(self) {
-    frame = [_ball frame];
+    was = [_ball frame];
+    int16_t x = (int16_t)(was.origin.x + (was.size.width + 1) / 2 + across * was.size.width);
+    int16_t y = (int16_t)(was.origin.y + (was.size.height + 1) / 2 + down * was.size.height);
+    [_ball centerAt:NXMakePoint(x, y) within:[_display size]];
+    _rest = sys_timestamp_ms() + REST_MS;
+    is = [_ball frame];
   }
-  int16_t x = (int16_t)(frame.origin.x + frame.size.width / 2 + across * frame.size.width);
-  int16_t y = (int16_t)(frame.origin.y + frame.size.height / 2 + down * frame.size.height);
-  [self dragTo:NXMakePoint(x, y) ended:YES];
+  [_display setNeedsDisplayInRect:was];
+  [_display setNeedsDisplayInRect:is];
 }
 
 ///////////////////////////////////////////////////////////////////////////////
