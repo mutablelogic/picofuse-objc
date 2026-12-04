@@ -32,19 +32,11 @@ static BOOL is_subclass(Class cls, Class of) {
 // archiving doesn't link them, with their dependencies, for a program which has
 // neither, such as one which only reads JSON settings
 static Class data_class(void) {
-  static Class cls = Nil;
-  if (cls == Nil) {
-    cls = objc_lookupClass("NXData");
-  }
-  return cls;
+  return objc_lookupClass("NXData");
 }
 
 static Class date_class(void) {
-  static Class cls = Nil;
-  if (cls == Nil) {
-    cls = objc_lookupClass("NXDate");
-  }
-  return cls;
+  return objc_lookupClass("NXDate");
 }
 
 // YES if an object is of a class, which may be Nil, as it isn't linked
@@ -1436,10 +1428,12 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
       // It's failed
     } else if (hash == name_hash("NXString")) {
       object = [[[NXString alloc] initWithBytes:bytes length:length] autorelease];
+    } else if (data_class() == Nil) {
+      [self fail:@"data needs NXData, which isn't linked"];
     } else {
       object = [(id)data_class() dataWithBytes:bytes length:length];
       if (object == nil) {
-        [self fail:@"data needs NXData, which isn't linked"];
+        [self fail:@"not enough memory"];
       }
     }
     sys_free(bytes);
@@ -1449,12 +1443,14 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
         [self readLittle:&offset size:4]) {
       if ((int32_t)nanoseconds < 0 || nanoseconds >= 1000000000) {
         [self fail:@"a date isn't valid"];
+      } else if (date_class() == Nil) {
+        [self fail:@"a date needs NXDate, which isn't linked"];
       } else {
         object = [[(id)date_class() dateWithSeconds:(int64_t)seconds
                                          nanoseconds:(int32_t)nanoseconds]
             dateWithTimeZoneOffset:(int32_t)(uint32_t)offset];
         if (object == nil) {
-          [self fail:@"a date needs NXDate, which isn't linked"];
+          [self fail:@"not enough memory"];
         }
       }
     }
