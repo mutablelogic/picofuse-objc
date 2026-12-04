@@ -64,28 +64,50 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 ///////////////////////////////////////////////////////////////////////////////
 // PROPERTIES
 
+// Each call to picofuse is locked, so a borrowed volume isn't invalidated during one,
+// after which its slot in picofuse may be another volume's
+
 - (NXVolumeType)type {
-  return (NXVolumeType)fs_volume_type(_volume);
+  NXVolumeType type;
+  @synchronized(self) {
+    type = (NXVolumeType)fs_volume_type(_volume);
+  }
+  return type;
 }
 
 - (NXString *)label {
   char label[FS_VOLUME_LABEL_SIZE];
-  return fs_volume_label(_volume, label, sizeof(label)) ? [NXString stringWithCString:label]
-                                                        : nil;
+  BOOL read;
+  @synchronized(self) {
+    read = fs_volume_label(_volume, label, sizeof(label));
+  }
+  return read ? [NXString stringWithCString:label] : nil;
 }
 
 - (BOOL)setLabel:(NXString *)label {
-  return fs_volume_set_label(_volume, label_of(label));
+  BOOL set;
+  @synchronized(self) {
+    set = fs_volume_set_label(_volume, label_of(label));
+  }
+  return set;
 }
 
 - (uint64_t)size {
   uint64_t total = 0;
-  return fs_volume_space(_volume, &total, NULL) ? total : 0;
+  BOOL read;
+  @synchronized(self) {
+    read = fs_volume_space(_volume, &total, NULL);
+  }
+  return read ? total : 0;
 }
 
 - (uint64_t)freeSize {
   uint64_t free = 0;
-  return fs_volume_space(_volume, NULL, &free) ? free : 0;
+  BOOL read;
+  @synchronized(self) {
+    read = fs_volume_space(_volume, NULL, &free);
+  }
+  return read ? free : 0;
 }
 
 - (NXString *)description {
@@ -99,8 +121,12 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 // FILES
 
 - (NXStream *)openFileAtPath:(NXString *)path mode:(NXFileMode)mode {
-  sys_iostream_t *stream =
-      path == nil ? NULL : fs_file_open(_volume, [path cStr], (sys_iostream_mode_t)mode);
+  sys_iostream_t *stream = NULL;
+  if (path != nil) {
+    @synchronized(self) {
+      stream = fs_file_open(_volume, [path cStr], (sys_iostream_mode_t)mode);
+    }
+  }
   if (stream == NULL) {
     return nil;
   }
@@ -120,16 +146,33 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 }
 
 - (BOOL)createDirectoryAtPath:(NXString *)path {
-  return path != nil && fs_file_mkdir(_volume, [path cStr], NULL);
+  BOOL made = NO;
+  if (path != nil) {
+    @synchronized(self) {
+      made = fs_file_mkdir(_volume, [path cStr], NULL);
+    }
+  }
+  return made;
 }
 
 - (BOOL)removeItemAtPath:(NXString *)path {
-  return path != nil && fs_file_remove(_volume, [path cStr], NULL);
+  BOOL removed = NO;
+  if (path != nil) {
+    @synchronized(self) {
+      removed = fs_file_remove(_volume, [path cStr], NULL);
+    }
+  }
+  return removed;
 }
 
 - (BOOL)moveItemAtPath:(NXString *)path toPath:(NXString *)newPath {
-  return path != nil && newPath != nil &&
-         fs_file_move(_volume, [path cStr], [newPath cStr], NULL);
+  BOOL moved = NO;
+  if (path != nil && newPath != nil) {
+    @synchronized(self) {
+      moved = fs_file_move(_volume, [path cStr], [newPath cStr], NULL);
+    }
+  }
+  return moved;
 }
 
 @end
@@ -171,25 +214,35 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
   return volume;
 }
 
+- (void)invalidate {
+  @synchronized(self) {
+    fs_volume_deinit(_volume);
+    _volume = NULL;
+  }
+}
+
 @end
 
 @implementation NXVolume (Tree)
 
 - (NXArray *)contentsOfDirectoryAtPath:(const char *)path volumeName:(const char *)name {
   list_t list = {.contents = [NXArray array], .name = name};
-  if (list.contents == nil || !fs_file_readdir(_volume, path, list_file, &list) ||
-      list.failed) {
-    return nil;
+  BOOL read = NO;
+  if (list.contents != nil) {
+    @synchronized(self) {
+      read = fs_file_readdir(_volume, path, list_file, &list);
+    }
   }
-  return list.contents;
+  return read && !list.failed ? list.contents : nil;
 }
 
 - (NXFileInfo *)infoForPath:(const char *)path volumeName:(const char *)name {
   fs_file_t file;
-  if (!fs_file_stat(_volume, path, &file)) {
-    return nil;
+  BOOL read;
+  @synchronized(self) {
+    read = fs_file_stat(_volume, path, &file);
   }
-  return [NXFileInfo infoWithFile:&file volumeName:name];
+  return read ? [NXFileInfo infoWithFile:&file volumeName:name] : nil;
 }
 
 @end

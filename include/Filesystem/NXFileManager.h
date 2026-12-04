@@ -32,6 +32,7 @@
 @private
   NXMap *_volumes;           ///< Each volume, by its name
   void *_slot;               ///< The board's SD card slot, from -initWithBoard, or NULL
+  NXVolume *_slotVolume;     ///< The slot's card's volume, while it's mounted, or nil
   uint32_t _slotGeneration; ///< The slot's card which was last mounted
 }
 

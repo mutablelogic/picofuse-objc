@@ -1,7 +1,8 @@
 // NXVolume and NXFileManager: volumes in memory, LittleFS and FAT, with their types,
 // labels and space; a file written and read back, described, listed, moved and removed;
 // directories; the tree, with the volumes as its root's directories, paths on each,
-// and moving between them refused; and, on a host, a disk image formatted, written,
+// and moving between them refused; the board's volumes, which a file manager releases
+// with it; and, on a host, a disk image formatted, written,
 // and mounted again with what was written.
 #include <Filesystem/Filesystem.h>
 #include <string.h>
@@ -133,6 +134,26 @@ static void check_tree(void) {
   test_assert([[files contentsOfDirectoryAtPath:@"/"] count] == 1);
 }
 
+// The board's volumes: on a Presto with a card, its volume, kept after the file manager
+// which mounted it is released, is unmounted with it, and its calls fail, and the card's
+// mounted again by another. Elsewhere, or without a card, there are none.
+static void check_board(void) {
+  NXFileManager *files = [[NXFileManager alloc] initWithBoard];
+  test_assert(files != nil);
+  NXVolume *sd = [[files volumeNamed:@"sd"] retain];
+  sys_printf("[filesystem_001] the board's volumes: %s\n", [[[files volumeNames] description] cStr]);
+  [files release];
+  if (sd != nil) {
+    test_assert([sd label] == nil && [sd size] == 0);
+    test_assert([sd contentsOfDirectoryAtPath:@"/"] == nil);
+    files = [[NXFileManager alloc] initWithBoard];
+    test_assert([files volumeNamed:@"sd"] != nil && [files volumeNamed:@"sd"] != sd);
+    test_assert([[files volumeNamed:@"sd"] label] != nil);
+    [files release];
+    [sd release];
+  }
+}
+
 #if !defined(SYSTEM_NAME_PICO)
 // A disk image, formatted, and mounted again with what was written
 static void check_image(void) {
@@ -176,6 +197,9 @@ test_main(0) {
   [pool release];
   pool = [[NXAutoreleasePool alloc] init];
   check_tree();
+  [pool release];
+  pool = [[NXAutoreleasePool alloc] init];
+  check_board();
   [pool release];
 #if !defined(SYSTEM_NAME_PICO)
   check_image();

@@ -54,6 +54,7 @@ static BOOL valid_name(NXString *name) {
 @interface NXFileManager (Volumes)
 - (NXVolume *)volumeForPath:(NXString *)path split:(split_t *)at;
 - (BOOL)mountSlot;
+- (void)unmountSlot;
 @end
 
 #if defined(NXFILEMANAGER_PRESTO_SD)
@@ -120,9 +121,11 @@ static void poll_slot(void) {
   self = [self init];
 #if defined(NXFILEMANAGER_PRESTO_SD)
   if (self != nil) {
-    _slot = dev_presto_sdcard_init();
+    @synchronized(NXApplicationHardwareLock()) {
+      _slot = dev_presto_sdcard_init();
+    }
   }
-  if (_slot != NULL) {
+  if (self != nil && _slot != NULL) {
     @synchronized([NXFileManager class]) {
       slot_files = self;
     }
@@ -140,17 +143,20 @@ static void poll_slot(void) {
 
 - (void)dealloc {
 #if defined(NXFILEMANAGER_PRESTO_SD)
+  // The slot's volume's unmounted, whatever else has it, then the slot's released
+  // while the hardware isn't polled, as picofuse polls it
   if (_slot != NULL) {
     @synchronized([NXFileManager class]) {
       slot_files = nil;
+      [self unmountSlot];
     }
-    hw_sdcard_set_callback(_slot, NULL, NULL);
+    @synchronized(NXApplicationHardwareLock()) {
+      hw_sdcard_set_callback(_slot, NULL, NULL);
+      dev_presto_sdcard_deinit(_slot);
+    }
   }
-  [_volumes release]; // with the slot's volume, before the slot
-  dev_presto_sdcard_deinit(_slot);
-#else
-  [_volumes release];
 #endif
+  [_volumes release];
   [super dealloc];
 }
 
@@ -263,24 +269,45 @@ static void poll_slot(void) {
 
 // The slot's volume, unmounted, if its card's changed, and mounted, if there's a card
 // in it which is ready: NO if there's one which can't be, such as one without a
-// filesystem. Its volume's made in a pool of its own, so it's only the file manager's,
-// and is released once it's unmounted, as a block has one volume at a time.
+// filesystem. Its volume's made in a pool of its own, so it's only the file manager's.
 - (BOOL)mountSlot {
   uint32_t generation = hw_block_generation(_slot);
   BOOL ready = (hw_sdcard_status(_slot) & hw_sdcard_ready) != 0;
-  BOOL mounted = YES;
+  if (ready && _slotVolume != nil && generation == _slotGeneration) {
+    return YES; // the card that's mounted
+  }
+  [self unmountSlot];
+  if (!ready) {
+    return YES;
+  }
+  BOOL mounted = NO;
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
-  BOOL same = ready && generation == _slotGeneration && [self volumeNamed:SLOT_NAME] != nil;
-  if (!same) {
-    [self unmountVolumeNamed:SLOT_NAME];
-    if (ready) {
-      NXVolume *volume = [NXVolume volumeOnBlock:_slot];
-      mounted = volume != nil && [self mountVolume:volume named:SLOT_NAME];
-      _slotGeneration = generation;
-    }
+  NXVolume *volume = [NXVolume volumeOnBlock:_slot];
+  if (volume != nil && [self mountVolume:volume named:SLOT_NAME]) {
+    _slotVolume = [volume retain];
+    _slotGeneration = generation;
+    mounted = YES;
+  } else {
+    [volume invalidate];
   }
   [pool release];
   return mounted;
+}
+
+// The slot's volume, unmounted from its card, whatever else has it, as a block has one
+// volume at a time, and removed from the tree, if it's still there
+- (void)unmountSlot {
+  if (_slotVolume == nil) {
+    return;
+  }
+  [_slotVolume invalidate];
+  @synchronized(self) {
+    if ([_volumes objectForKey:SLOT_NAME] == _slotVolume) {
+      [_volumes removeObjectForKey:SLOT_NAME];
+    }
+  }
+  [_slotVolume release];
+  _slotVolume = nil;
 }
 
 // The volume a path in the tree is on, or nil for the root, or if there's none
