@@ -1,4 +1,4 @@
-# Logs a BME680's readings, as the JSON file DEVICES names describes it, until
+# Logs sensors' readings, as the JSON file DEVICES names describes it, until
 # it's interrupted. Built as examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)
 
