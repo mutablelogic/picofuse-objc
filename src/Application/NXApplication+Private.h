@@ -9,6 +9,9 @@
 // The devices, from NXApplicationMain, which is retained
 - (void)setDeviceManager:(NXDeviceManager *)deviceManager;
 
+// The files, from NXApplicationMain, which is retained
+- (void)setFileManager:(NXFileManager *)fileManager;
+
 // YES to poll picofuse's hardware from the run loop, which feeds the watchdog
 - (void)setHardware:(BOOL)hardware;
 

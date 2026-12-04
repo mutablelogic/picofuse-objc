@@ -99,6 +99,7 @@ static size_t index_of(NXArray *array, id object) {
   [_sources release];
   [_environment release];
   [_flags release];
+  [(id)_fileManager release];
   [(id)_deviceManager release];
   [super dealloc];
 }
@@ -122,6 +123,10 @@ static size_t index_of(NXArray *array, id object) {
 
 - (NXDeviceManager *)deviceManager {
   return _deviceManager;
+}
+
+- (NXFileManager *)fileManager {
+  return _fileManager;
 }
 
 - (uint8_t)workers {
@@ -302,6 +307,11 @@ static size_t index_of(NXArray *array, id object) {
 - (void)setDeviceManager:(NXDeviceManager *)deviceManager {
   [(id)_deviceManager release];
   _deviceManager = [(id)deviceManager retain];
+}
+
+- (void)setFileManager:(NXFileManager *)fileManager {
+  [(id)_fileManager release];
+  _fileManager = [(id)fileManager retain];
 }
 
 - (void)setHardware:(BOOL)hardware {

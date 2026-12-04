@@ -66,6 +66,7 @@
  * \headerfile NXApplication.h Application/Application.h
  */
 @class NXDeviceManager;
+@class NXFileManager;
 
 @interface NXApplication : NXObject <NXRunLoopDelegate> {
 @private
@@ -77,6 +78,7 @@
   NXEnvironment *_environment;            ///< From NXApplicationMain, or nil
   NXMap *_flags;                          ///< The flags' values, from NXApplicationMain
   NXDeviceManager *_deviceManager;        ///< From NXApplicationMain, or nil
+  NXFileManager *_fileManager;            ///< From NXApplicationMain, or nil
   BOOL _hardware;                         ///< YES to poll picofuse's hardware
   BOOL _watchdogReset;                    ///< YES if the watchdog restarted the device
   int _signal;                            ///< The signal which terminated it, or 0
@@ -121,6 +123,12 @@
  * NXApplicationFeatureDevices, or nil without it.
  */
 - (NXDeviceManager *)deviceManager;
+
+/**
+ * @brief Returns the files, as one tree of volumes, which NXApplicationMain made with
+ * NXApplicationFeatureFiles, or nil without it.
+ */
+- (NXFileManager *)fileManager;
 
 /**
  * @brief Returns the number of workers, which is 0 for one on every core.
@@ -188,6 +196,10 @@ typedef enum {
   /// The Devices framework's NXDeviceManager, as -[NXApplication deviceManager], with
   /// the devices it's built for, from JSON, such as its display, made before the delegate
   NXApplicationFeatureDevices = (1 << 5),
+  /// The Filesystem framework's NXFileManager, as -[NXApplication fileManager], with
+  /// the board's volumes, such as a Presto's SD card at /sd, made after the devices,
+  /// before the delegate
+  NXApplicationFeatureFiles = (1 << 6),
 } NXApplicationFeatures;
 
 /**

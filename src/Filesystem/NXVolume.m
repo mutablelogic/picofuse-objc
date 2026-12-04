@@ -158,6 +158,21 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 
 @end
 
+@implementation NXVolume (Borrowed)
+
++ (NXVolume *)volumeOnBlock:(hw_block_t *)block {
+  fs_volume_t *mounted = block == NULL ? NULL : fs_volume_init(block);
+  NXVolume *volume = mounted == NULL ? nil : [[[self alloc] init] autorelease];
+  if (volume == nil) {
+    fs_volume_deinit(mounted);
+    return nil;
+  }
+  volume->_volume = mounted; // and no block, which is the caller's
+  return volume;
+}
+
+@end
+
 @implementation NXVolume (Tree)
 
 - (NXArray *)contentsOfDirectoryAtPath:(const char *)path volumeName:(const char *)name {

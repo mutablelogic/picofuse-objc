@@ -21,14 +21,27 @@
  * }
  * \endcode
  *
+ * The board's own volumes are mounted by -initWithBoard, which NXApplicationMain makes it
+ * with, with NXApplicationFeatureFiles, as -[NXApplication fileManager].
+ *
  * It can be used from any thread.
  *
  * \headerfile NXFileManager.h Filesystem/Filesystem.h
  */
 @interface NXFileManager : NXObject {
 @private
-  NXMap *_volumes; ///< Each volume, by its name
+  NXMap *_volumes;           ///< Each volume, by its name
+  void *_slot;               ///< The board's SD card slot, from -initWithBoard, or NULL
+  uint32_t _slotGeneration; ///< The slot's card which was last mounted
 }
+
+/**
+ * @brief Returns a file manager with the board's own volumes mounted: on a Pimoroni
+ * Presto, the card in its SD card slot at @"sd", if there's one with a filesystem it
+ * reads, and again as cards are swapped, while the application runs. The slot's one
+ * file manager's at a time. Elsewhere, there are none.
+ */
+- (id)initWithBoard;
 
 /**
  * @brief Mounts a volume at a name, which it's retained by.
