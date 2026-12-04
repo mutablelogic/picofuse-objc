@@ -1,7 +1,7 @@
 /**
  * @file NXInputEvent.h
- * @brief Defines NXInputEvent, and NXKeyEvent and NXMoveEvent, what an input, such as a
- * keyboard, a mouse or a touchscreen, sends its target.
+ * @brief Defines NXInputEvent, and NXKeyEvent, NXMoveEvent and NXSensorEvent, what an
+ * input, such as a keyboard, a mouse, a touchscreen or a sensor, sends its target.
  */
 #pragma once
 #include <Foundation/Foundation.h>
@@ -33,14 +33,33 @@ typedef enum {
 } NXMovePhase;
 
 /**
- * @brief What an input sends its target, which is an NXKeyEvent or an NXMoveEvent: one
- * method can take any of them, and check which it is with -isKindOfClass:.
+ * @brief What kind an input event is, and so which class.
+ * @ingroup Application
+ */
+typedef enum {
+  NXInputEventKindKey = 0, ///< An NXKeyEvent
+  NXInputEventKindMove,    ///< An NXMoveEvent
+  NXInputEventKindSensor,  ///< An NXSensorEvent
+} NXInputEventKind;
+
+/**
+ * @brief What an input sends its target, which is an NXKeyEvent, an NXMoveEvent or an
+ * NXSensorEvent: one method can take any of them, and check which it is with -kind.
  * @ingroup Application
  *
  * \code
  * - (void)input:(NXInputEvent *)event {
- *   if ([event isKindOfClass:[NXKeyEvent class]] && [(NXKeyEvent *)event isPressed]) {
- *     ...
+ *   switch ([event kind]) {
+ *   case NXInputEventKindKey:
+ *     if ([(NXKeyEvent *)event isPressed]) {
+ *       ...
+ *     }
+ *     break;
+ *   case NXInputEventKindSensor:
+ *     NXLog(@"%@ is %f", [(NXSensorEvent *)event name], [(NXSensorEvent *)event floatValue]);
+ *     break;
+ *   default:
+ *     break;
  *   }
  * }
  * \endcode
@@ -53,6 +72,11 @@ typedef enum {
 @private
   id _source; ///< What sent it, which is retained
 }
+
+/**
+ * @brief Returns what kind it is, and so which class.
+ */
+- (NXInputEventKind)kind;
 
 /**
  * @brief Returns what sent it, such as an SDLWindow.
@@ -133,5 +157,39 @@ typedef enum {
  * @brief Returns whether it began, moved or ended, or is a pointer hovering.
  */
 - (NXMovePhase)phase;
+
+@end
+
+/**
+ * @brief A sensor's reading of one quantity, such as a temperature, which it sends
+ * each time it's read.
+ * @ingroup Application
+ *
+ * A sensor which measures several quantities, such as a BME680, sends one for each.
+ *
+ * \headerfile NXInputEvent.h Application/Application.h
+ */
+@interface NXSensorEvent : NXInputEvent {
+@private
+  NXString *_name; ///< The quantity
+  NXString *_unit; ///< Its unit
+  float _value;    ///< The reading
+}
+
+/**
+ * @brief Returns the quantity, such as \@"temp", \@"pressure", \@"humidity" or
+ * \@"gas".
+ */
+- (NXString *)name;
+
+/**
+ * @brief Returns its unit, such as \@"C", \@"Pa", \@"%" or \@"ohm".
+ */
+- (NXString *)unit;
+
+/**
+ * @brief Returns the reading, in its unit.
+ */
+- (float)floatValue;
 
 @end

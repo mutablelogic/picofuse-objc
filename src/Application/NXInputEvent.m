@@ -34,6 +34,10 @@ static NXKeyModifiers modifiers(hid_state_t state) {
   [super dealloc];
 }
 
+- (NXInputEventKind)kind {
+  return NXInputEventKindKey;
+}
+
 - (id)source {
   return _source;
 }
@@ -48,6 +52,10 @@ static NXKeyModifiers modifiers(hid_state_t state) {
 + (NXInputEvent *)eventWithTouch:(const hid_touch_t *)touch;
 @end
 
+@interface NXSensorEvent (Made)
++ (NXInputEvent *)eventWithMetric:(const hid_metric_t *)metric;
+@end
+
 @implementation NXInputEvent (Private)
 
 + (NXInputEvent *)eventWithHIDEvent:(const hid_event_t *)event source:(id)source {
@@ -56,6 +64,8 @@ static NXKeyModifiers modifiers(hid_state_t state) {
     input = [NXKeyEvent eventWithKeycode:&event->data.keycode];
   } else if (event->type == hid_event_type_touch) {
     input = [NXMoveEvent eventWithTouch:&event->data.touch];
+  } else if (event->type == hid_event_type_metric) {
+    input = [NXSensorEvent eventWithMetric:&event->data.metric];
   }
   if (input != nil) {
     input->_source = [source retain];
@@ -99,7 +109,25 @@ static NXKeyModifiers modifiers(hid_state_t state) {
 
 @end
 
+@implementation NXSensorEvent (Made)
+
++ (NXInputEvent *)eventWithMetric:(const hid_metric_t *)metric {
+  NXSensorEvent *sensor = [[[NXSensorEvent alloc] init] autorelease];
+  if (sensor != nil) {
+    sensor->_name = [[NXString alloc] initWithCString:metric->name ?: ""];
+    sensor->_unit = [[NXString alloc] initWithCString:metric->unit ?: ""];
+    sensor->_value = metric->value;
+  }
+  return sensor;
+}
+
+@end
+
 @implementation NXKeyEvent
+
+- (NXInputEventKind)kind {
+  return NXInputEventKindKey;
+}
 
 - (uint16_t)keycode {
   return _keycode;
@@ -132,6 +160,10 @@ static NXKeyModifiers modifiers(hid_state_t state) {
 
 @implementation NXMoveEvent
 
+- (NXInputEventKind)kind {
+  return NXInputEventKindMove;
+}
+
 - (NXPoint)point {
   return _point;
 }
@@ -150,6 +182,36 @@ static NXKeyModifiers modifiers(hid_state_t state) {
                                     : _phase == NXMovePhaseMoved ? "moved"
                                     : _phase == NXMovePhaseHover ? "hover"
                                                                  : "ended"];
+}
+
+@end
+
+@implementation NXSensorEvent
+
+- (void)dealloc {
+  [_name release];
+  [_unit release];
+  [super dealloc];
+}
+
+- (NXInputEventKind)kind {
+  return NXInputEventKindSensor;
+}
+
+- (NXString *)name {
+  return _name;
+}
+
+- (NXString *)unit {
+  return _unit;
+}
+
+- (float)floatValue {
+  return _value;
+}
+
+- (NXString *)description {
+  return [NXString stringWithFormat:@"<NXSensorEvent %@=%f%@>", _name, (double)_value, _unit];
 }
 
 @end

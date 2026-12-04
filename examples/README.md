@@ -7,6 +7,7 @@ Small programs using the Application framework, and the Devices framework for br
 | [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
 | [bricks](bricks) | A ball breaks bricks on a display until it's interrupted, and the wall's built again once they're gone. Dragging moves the ball, and Escape or closing the window quits | Yes, in a window | Yes, in a window, on the whole screen without a window system, or on a Waveshare e-paper HAT | A Pimoroni Pico Display Pack, Inky Pack or Presto |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
+| [sensors](sensors) | Logs a BME680's temperature, pressure, humidity and gas every two seconds | No I2C | Yes, on the I2C bus (`host.json`) | A Pimoroni Pico LiPo (`picolipo.json`) |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
 | [userbutton](userbutton) | Prints when the user button is pressed or released | No button | No button | Only boards with a button, such as the Presto and the Pimoroni LiPo |
 

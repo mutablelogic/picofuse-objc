@@ -1,0 +1,3 @@
+{
+  "indoor": { "@class": "BME680Sensor", "interval": 2000 }
+}

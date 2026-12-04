@@ -57,6 +57,14 @@
 @end
 
 /**
+ * @brief A sensor, which sends its readings as NXSensorEvents, such as a BME680Sensor,
+ * which -[NXDeviceManager sensorNamed:] finds by its key.
+ * @ingroup Devices
+ */
+@protocol NXSensorDevice <NXInputDevice>
+@end
+
+/**
  * @brief The devices a program's built for, such as its display, as they're described
  * in JSON, which NXApplicationMain makes with NXApplicationFeatureDevices, as
  * -[NXApplication deviceManager].
@@ -69,8 +77,8 @@
  *
  * "display" is the display, an NXDisplayDevice, and "board" the board. Every other key
  * is a device which sends input, an NXInputDevice, such as
- * "mouse": { "@class": "LinuxInput", "path": "/dev/input/event0" }, which the manager
- * attaches to the application, and whose input, with the display's own, goes to the
+ * "mouse": { "@class": "LinuxInput", "path": "/dev/input/event0" }, or a sensor, such as
+ * "indoor": { "@class": "BME680Sensor" }, which the manager attaches to the application, and whose input, with the display's own, goes to the
  * target -setTarget:selector: sets.
  *
  * A device is a JSON object whose "@class" is its class, and whose other keys are its
@@ -88,6 +96,7 @@
   NXMap *_devices;     ///< The layers merged
   NXDisplay *_display; ///< The display, or nil
   NXArray *_inputs;    ///< The other devices, which send input
+  NXMap *_named;       ///< The same, by their keys
 }
 
 /**
@@ -118,6 +127,12 @@
  * LinuxInput, which are attached to the application, so they're read while it runs.
  */
 - (NXArray *)inputs;
+
+/**
+ * @brief Returns the sensor with a key, such as \@"indoor", or nil if there's none,
+ * or it isn't a sensor, or it can't be had.
+ */
+- (id<NXSensorDevice>)sensorNamed:(NXString *)name;
 
 /**
  * @brief Sets what every device's input is sent to, the display's own, such as its

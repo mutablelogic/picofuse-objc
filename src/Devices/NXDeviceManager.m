@@ -198,6 +198,7 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
   // Every other device, which sends input, attached to the application, which reads
   // it once it runs, with a mouse's pointer kept within the display
   _inputs = [[NXArray alloc] init];
+  _named = [[NXMap alloc] init];
   NXApplication *application = [NXApplication sharedApplication];
   for (NXString *key in [_devices allKeys]) {
     id description = [_devices objectForKey:key];
@@ -218,6 +219,7 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
       continue;
     }
     [_inputs appendObject:input];
+    [_named setObject:input forKey:key];
   }
   return self;
 }
@@ -227,6 +229,7 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
   for (id input in _inputs) {
     [application detachEventSource:input];
   }
+  [_named release];
   [_inputs release];
   [_display release];
   [_devices release];
@@ -263,6 +266,11 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
 
 - (NXDisplay *)display {
   return _display;
+}
+
+- (id<NXSensorDevice>)sensorNamed:(NXString *)name {
+  id device = name == nil ? nil : [_named objectForKey:name];
+  return [device conformsTo:@protocol(NXSensorDevice)] ? device : nil;
 }
 
 @end
