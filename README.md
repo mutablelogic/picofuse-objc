@@ -26,7 +26,7 @@ Each release has a tarball for each host: `linux-amd64`, `linux-arm64` (which
 covers a Raspberry Pi) and `darwin-arm64`. Each is a whole `picofuse/` tree, to
 unpack in `/opt`: picofuse and picofuse-objc for the host, with `picotool` and
 `testrunner`, and for each board in [boards.txt](boards.txt), with the
-[examples](examples). A release is built with picofuse's release of the same
+[examples](examples) and the [tutorial](tutorial). A release is built with picofuse's release of the same
 tag, so picofuse is tagged first.
 
 ## Building
@@ -37,14 +37,18 @@ same place, so that the two make up one installation. That's `/opt/picofuse`,
 unless you set `PREFIX` to another absolute path for both.
 
 This builds and installs the Objective-C runtime and the Foundation, Application,
-Graphics and Devices frameworks:
+Graphics, Devices and Network frameworks:
 
 * `lib/<target>/libpicofuse-objc-gcc.a`, `-foundation.a`, `-application.a`,
-  `-graphics.a` and `-devices.a`, with a `pkg-config` file for each in
+  `-graphics.a`, `-devices.a` and `-network.a`, with a `pkg-config` file for each in
   `lib/<target>/pkgconfig/`. `<target>` is the board, or the host (e.g.
   `darwin-arm64`)
 * `include/runtime/`, `include/Foundation/`, `include/Application/`,
-  `include/Graphics/` and `include/Devices/` - their headers
+  `include/Graphics/`, `include/Devices/` and `include/Network/` - their headers
+* `cmake/picofuse_objc.cmake` and `cmake/picofuse_objc_devices.cmake` - what a
+  program builds with
+* `examples/` and `tutorial/` - the [examples](examples), and the
+  [tutorial](tutorial), whose links to them work in the installation too
 
 A program links a framework other than Application with
 `picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
