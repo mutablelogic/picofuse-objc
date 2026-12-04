@@ -87,6 +87,8 @@ setup, such as [examples/bricks/presto.json](examples/bricks/presto.json):
 * with `NXApplicationFeatureDevices`, `[[application deviceManager] display]` is
   its display, and only the classes it names are linked
 * on a host, `--devices <file>` adds settings, such as a panel's `"vcom"`
+* `"volumes"` are mounted by `[application fileManager]`, with `NXApplicationFeatureFiles`,
+  such as `"data": { "image": "data.img" }`
 * see [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
 
 The frameworks themselves are still built for a board with `PICO_BOARD`, below.

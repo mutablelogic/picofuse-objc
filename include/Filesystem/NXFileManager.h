@@ -39,7 +39,18 @@
  * @brief Returns a file manager with the board's own volumes mounted: on a Pimoroni
  * Presto, the card in its SD card slot at @"sd", if there's one with a filesystem it
  * reads, and again as cards are swapped, while the application runs. The slot's one
- * file manager's at a time. Elsewhere, there are none.
+ * file manager's at a time.
+ *
+ * With the application's NXDeviceManager, the volumes of its JSON's "volumes" are
+ * mounted too, each at its key, as NXVolume reads it, and those which can't be are
+ * logged:
+ *
+ * \code
+ * "volumes": {
+ *   "data": { "image": "data.img" },
+ *   "scratch": { "size": 65536, "type": "littlefs" }
+ * }
+ * \endcode
  */
 - (id)initWithBoard;
 

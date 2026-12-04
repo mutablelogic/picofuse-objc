@@ -1,8 +1,9 @@
 // NXVolume and NXFileManager: volumes in memory, LittleFS and FAT, with their types,
 // labels and space; a file written and read back, described, listed, moved and removed;
 // directories; the tree, with the volumes as its root's directories, paths on each,
-// and moving between them refused; and, on a host, a disk image formatted, written,
-// and mounted again with what was written.
+// and moving between them refused; volumes from JSON, in memory, and those which can't
+// be refused; and, on a host, a disk image formatted, written, and mounted again with
+// what was written, and mounted from JSON.
 #include <Filesystem/Filesystem.h>
 #include <string.h>
 #include <test/test.h>
@@ -31,6 +32,33 @@ static NXString *read_file(id files, NXString *path) {
   NXString *contents = [file readStringWithLength:255];
   [file close];
   return contents;
+}
+
+// A volume from JSON, or nil. Its stream's closed, as only a few can be open.
+static NXVolume *decode(const char *json) {
+  NXStream *stream = [NXStream streamWithBytes:json length:strlen(json)];
+  NXArchive *archive = [NXArchive JSONDecoderWithStream:stream];
+  NXVolume *volume = [archive decodeObjectOfClass:[NXVolume class] forKey:nil];
+  [stream close];
+  return [archive failed] ? nil : volume;
+}
+
+// Volumes from JSON: in memory, formatted with a type and a label, and those which
+// can't be
+static void check_json(void) {
+  NXVolume *volume = decode("{\"size\": 131072, \"type\": \"fat\", \"label\": \"JSON\"}");
+  test_assert(volume != nil && [volume type] == NXVolumeTypeFAT);
+  test_assert_strequal([[volume label] cStr], "JSON");
+  volume = decode("{\"size\": 65536, \"type\": \"littlefs\"}");
+  test_assert(volume != nil && [volume type] == NXVolumeTypeLittleFS);
+  volume = nil; // released with the pool, as only a few can be mounted
+  test_assert(decode("{}") == nil);
+  test_assert(decode("{\"size\": 65536}") == nil);
+  test_assert(decode("{\"type\": \"fat\"}") == nil);
+  test_assert(decode("{\"size\": 65536, \"type\": \"ntfs\"}") == nil);
+  test_assert(decode("{\"size\": 65536, \"type\": \"fat\", \"image\": \"x.img\"}") == nil);
+  test_assert(decode("{\"image\": \"x.img\", \"label\": \"X\"}") == nil);
+  test_assert(decode("{\"image\": \"/nonexistent/x.img\"}") == nil);
 }
 
 // A volume's files: a file and a directory, at its root
@@ -157,6 +185,15 @@ static void check_image(void) {
   test_assert_strequal([[volume label] cStr], "IMAGE");
   test_assert_strequal([read_file(volume, @"/kept.txt") cStr], "kept\n");
   [pool release];
+
+  // From JSON
+  pool = [[NXAutoreleasePool alloc] init];
+  char json[64];
+  snprintf(json, sizeof(json), "{\"image\": \"%s\"}", path);
+  volume = decode(json);
+  test_assert(volume != nil && [volume type] == NXVolumeTypeFAT);
+  test_assert_strequal([read_file(volume, @"/kept.txt") cStr], "kept\n");
+  [pool release];
   unlink(path);
 }
 #endif
@@ -176,6 +213,9 @@ test_main(0) {
   [pool release];
   pool = [[NXAutoreleasePool alloc] init];
   check_tree();
+  [pool release];
+  pool = [[NXAutoreleasePool alloc] init];
+  check_json();
   [pool release];
 #if !defined(SYSTEM_NAME_PICO)
   check_image();
