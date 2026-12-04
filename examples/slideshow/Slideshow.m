@@ -1,5 +1,6 @@
 #include "Slideshow.h"
 
+#define CARD @"sd"     // the card's volume
 #define FOLDER @"/sd" // where the JPEGs are: the top of the card
 #define TICK_MS 1000  // how often the card's looked at
 #define SHOW_MS 8000  // how long each JPEG's shown for
@@ -15,6 +16,7 @@
 - (void)dealloc {
   [_display release];
   [_files release];
+  [_card release];
   [_path release];
   [super dealloc];
 }
@@ -33,6 +35,7 @@
   }
   [[application deviceManager] setTarget:self selector:@selector(input:)];
   [_display setDelegate:self];
+  _card = [[_files volumeNamed:CARD] retain];
   [self step:0];
   [[NXTimer timerWithInterval:TICK_MS * NXMillisecond
                       repeats:YES
@@ -96,10 +99,19 @@
   [self show:[photos objectAtIndex:index]];
 }
 
-// Looks at the card, and moves on once a JPEG's been shown for long enough
+// Looks at the card, and moves on once a JPEG's been shown for long enough. Another
+// card, even with the same names on it, starts again from its first.
 - (void)tick:(NXTimer *)timer {
   (void)timer;
-  if (sys_timestamp_ms() - _shown >= SHOW_MS) {
+  NXVolume *card = [_files volumeNamed:CARD];
+  if (card != _card) {
+    [_card release];
+    _card = [card retain];
+    [_path release];
+    _path = nil;
+    [self step:0];
+    [_display setNeedsDisplay]; // even with no JPEGs, as there were before
+  } else if (sys_timestamp_ms() - _shown >= SHOW_MS) {
     [self step:1];
   } else if (_path == nil || ![[self photos] containsObject:_path]) {
     [self step:0];
@@ -161,6 +173,9 @@
     }
     [context fillWithColor:[NXColor colorWithHex:@"#202020"]];
   }
+
+  // It's shown for long enough from when it's drawn, however long that took
+  _shown = sys_timestamp_ms();
 }
 
 @end

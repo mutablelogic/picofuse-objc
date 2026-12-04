@@ -333,4 +333,8 @@ static int stdin_peeked = NXStreamEnd;
   return _stream;
 }
 
+- (BOOL)hasPeeked {
+  return *[self peeked] != NXStreamEnd;
+}
+
 @end

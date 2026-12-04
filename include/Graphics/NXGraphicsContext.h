@@ -81,8 +81,9 @@
  * @param background The color the rest of the rectangle is filled with, or nil to
  * leave it.
  * @return YES if it's drawn, or NO if the stream isn't a JPEG which can be read, such
- * as a progressive one, which leaves the rectangle as it was, or it's corrupt, in
- * which case what was drawn of it stays.
+ * as a progressive one, or it's a stream which can't go back, such as a pipe, which
+ * has been peeked at, which leaves the rectangle as it was, or it's corrupt, in which
+ * case what was drawn of it stays.
  *
  * It's drawn at its size, or 1/2, 1/4 or 1/8 of it, the largest of those which fits,
  * or 1/8 if none does, when what's outside the rectangle is drawn too. It's decoded a

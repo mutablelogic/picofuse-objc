@@ -70,8 +70,9 @@ static inline pix_size_t pix_size(NXSize size) {
                     inRect:(NXRect)rect
                 background:(NXColor *)background {
   pix_bitmap_t *bitmap = _bitmap;
+  // A byte peeked at from a stream which can't go back isn't in its stream
   sys_iostream_t *input = [stream stream];
-  if (bitmap == NULL || input == NULL) {
+  if (bitmap == NULL || input == NULL || [stream hasPeeked]) {
     return NO;
   }
   pix_jpeg_t *jpeg = pix_jpeg_init(input);

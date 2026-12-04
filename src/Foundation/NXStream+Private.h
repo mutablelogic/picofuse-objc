@@ -8,4 +8,10 @@
  */
 - (sys_iostream_t *)stream;
 
+/*
+ * Returns YES if a byte's been peeked at and not read, which a stream which can't go
+ * back keeps here, rather than in its stream
+ */
+- (BOOL)hasPeeked;
+
 @end

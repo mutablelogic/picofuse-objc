@@ -2,7 +2,8 @@
 // a JPEG of 32x32 in four colored quadrants: centered in a larger rectangle, with the
 // rest of it filled and what's outside it left; at half, in a smaller one; with no
 // background, which leaves the rest; and refused, leaving it as it was, outside a
-// draw, without a stream, and for a stream which isn't a JPEG.
+// draw, without a stream, and for a stream which isn't a JPEG. One peeked at first is
+// drawn.
 #include "../../src/Graphics/NXGraphicsContext+Private.h"
 #include "images.h"
 #include <Graphics/Graphics.h>
@@ -74,6 +75,11 @@ test_main(0) {
                                background:nil]);
   check_quadrants(2, 0, 16);
   test_assert(near(0, 8, PIX_COLOR_WHITE) && near(19, 8, PIX_COLOR_WHITE));
+
+  // Peeked at first, which a stream which can go back keeps in its stream
+  NXStream *peeked = image();
+  test_assert([peeked peek] == 0xFF);
+  test_assert([context drawJPEGFromStream:peeked inRect:all background:black]);
 
   // Refused, leaving it as it was: no stream, and not a JPEG
   [context fillWithColor:[NXColor whiteColor]];
