@@ -1,0 +1,17 @@
+# Shows the JPEGs on an SD card, one after another, on a display, the one the JSON file
+# DEVICES names describes, such as presto for presto.json, or host.json. Built as
+# examples/helloworld is.
+cmake_minimum_required(VERSION 3.20)
+
+# PICOFUSE_SDK path or else /opt/picofuse
+set(PICOFUSE_SDK "$ENV{PICOFUSE_SDK}" CACHE PATH "The installation of picofuse and picofuse-objc")
+if(NOT PICOFUSE_SDK)
+    set(PICOFUSE_SDK /opt/picofuse)
+endif()
+include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
+
+project(slideshow C)
+
+picofuse_objc_executable(NAME slideshow
+                         SOURCES main.m Slideshow.m
+                         FRAMEWORKS Devices Filesystem)

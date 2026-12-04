@@ -1,0 +1,9 @@
+{
+  "display": [
+    { "@class": "SDLWindow", "title": "slideshow", "width": 480, "height": 480 },
+    { "@class": "DRMDisplay" }
+  ],
+  "volumes": {
+    "sd": { "image": "sd.img" }
+  }
+}
