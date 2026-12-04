@@ -5,12 +5,19 @@
 @interface BME680Sensor (Private) <NXEventSourcePrivate>
 @end
 
-// The I2C device of a BME680 at an address, and its driver, or NULL if there isn't one
-static dev_bme680_t *open_bme680(uint8_t address, hw_deviceio_t **bus) {
-  if (hw_i2c_count() == 0) {
-    return NULL;
-  }
-  hw_deviceio_t *device = hw_i2c_init_default(address);
+// The I2C bus on Linux without "bus", which is a Raspberry Pi's, on its header
+#define LINUX_BUS "/dev/i2c-1"
+
+// The I2C device of a BME680 at an address, on a bus, which is an adapter, such as
+// /dev/i2c-1, on Linux, or else the board's own, and its driver, or NULL if there
+// isn't one
+static dev_bme680_t *open_bme680(NXString *bus, uint8_t address, hw_deviceio_t **out) {
+#if defined(SYSTEM_NAME_LINUX)
+  hw_deviceio_t *device = hw_i2c_init_device([bus length] > 0 ? [bus cStr] : LINUX_BUS, address);
+#else
+  (void)bus;
+  hw_deviceio_t *device = hw_i2c_count() > 0 ? hw_i2c_init_default(address) : NULL;
+#endif
   if (device == NULL) {
     return NULL;
   }
@@ -19,7 +26,7 @@ static dev_bme680_t *open_bme680(uint8_t address, hw_deviceio_t **bus) {
     hw_deviceio_deinit(device);
     return NULL;
   }
-  *bus = device;
+  *out = device;
   return bme680;
 }
 
@@ -28,6 +35,7 @@ static dev_bme680_t *open_bme680(uint8_t address, hw_deviceio_t **bus) {
 - (void)dealloc {
   dev_bme680_deinit(_bme680);
   hw_deviceio_deinit(_bus);
+  [_path release];
   [_target release];
   [super dealloc];
 }
@@ -57,45 +65,49 @@ static dev_bme680_t *open_bme680(uint8_t address, hw_deviceio_t **bus) {
 ///////////////////////////////////////////////////////////////////////////////
 // SENSOR DEVICE
 
-// Its settings are address, or else whichever it's found at, and interval, in
-// milliseconds. One which isn't found isn't made.
+// Its settings are bus, on Linux, address, or else whichever it's found at, and
+// interval, in milliseconds. One which isn't found isn't made.
 - (id)initWithArchive:(NXArchive *)archive {
+  NXString *bus = [archive decodeObjectOfClass:[NXString class] forKey:@"bus"];
   uint8_t address = (uint8_t)NXDisplaySetting(archive, @"address", 0, 0x7F);
   uint32_t interval = NXDisplaySetting(archive, @"interval", 0, UINT32_MAX);
   if ([archive failed] || (self = [super init]) == nil) {
     [self release];
     return nil;
   }
-  hw_deviceio_t *bus = NULL;
+  hw_deviceio_t *device = NULL;
   dev_bme680_t *bme680 = NULL;
   if (address != 0) {
-    bme680 = open_bme680(address, &bus);
+    bme680 = open_bme680(bus, address, &device);
   } else {
     address = DEV_BME680_I2C_ADDR_PRIMARY;
-    bme680 = open_bme680(address, &bus);
+    bme680 = open_bme680(bus, address, &device);
     if (bme680 == NULL) {
       address = DEV_BME680_I2C_ADDR_SECONDARY;
-      bme680 = open_bme680(address, &bus);
+      bme680 = open_bme680(bus, address, &device);
     }
   }
   if (bme680 == NULL) {
     [self release];
     return nil;
   }
-  _bus = bus;
+  _bus = device;
   _bme680 = bme680;
+  _path = [bus copy];
   _address = address;
   _interval = interval;
   return self;
 }
 
 - (BOOL)encodeWithArchive:(NXArchive *)archive {
-  return [archive encodeUnsignedInt32:_address forKey:@"address"] &&
+  return [archive encodeObject:_path forKey:@"bus"] &&
+         [archive encodeUnsignedInt32:_address forKey:@"address"] &&
          [archive encodeUnsignedInt32:_interval forKey:@"interval"];
 }
 
 + (NXString *)deviceHint {
-  return @"Is it on the board's I2C bus, at 0x76 or 0x77?";
+  return @"Is it on the board's I2C bus, or the one \"bus\" names on Linux, such as "
+         @"/dev/i2c-1, with I2C enabled, at 0x76 or 0x77?";
 }
 
 @end
