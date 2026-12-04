@@ -1,0 +1,4 @@
+{
+  "board": "pimoroni_picolipo_16mb",
+  "indoor": { "@class": "BME680Sensor", "interval": 2000 }
+}

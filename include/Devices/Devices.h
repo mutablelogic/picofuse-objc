@@ -25,5 +25,6 @@
 #include "WaveshareEPaper75HD.h"
 #include "WaveshareEPaper97.h"
 #include "LinuxInput.h"
+#include "BME680Sensor.h"
 
 #endif

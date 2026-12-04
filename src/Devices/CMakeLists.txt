@@ -12,6 +12,7 @@ add_library(${NAME} STATIC
     WaveshareEPaper75HD.m
     WaveshareEPaper97.m
     LinuxInput.m
+    BME680Sensor.m
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_include_directories(${NAME} PRIVATE ${PROJECT_SOURCE_DIR}/src/Foundation)
