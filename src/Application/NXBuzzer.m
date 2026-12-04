@@ -51,16 +51,27 @@ static uint32_t milliseconds(NXDuration duration) {
 ///////////////////////////////////////////////////////////////////////////////
 // METHODS
 
+// Tones and stops are one at a time, as picofuse's buzzer can lose its timer to two at
+// once, such as from timers firing together: locked on its owner, which other wrappers
+// of the same buzzer share, or else on itself
 - (BOOL)toneWithFrequency:(uint32_t)frequency duration:(NXDuration)duration {
-  if (duration < 0) {
-    hw_buzzer_stop(_buzzer);
-    return NO;
+  BOOL sounding;
+  @synchronized(_owner ?: self) {
+    if (duration < 0) {
+      hw_buzzer_stop(_buzzer);
+      sounding = NO;
+    } else {
+      sounding =
+          hw_buzzer_tone(_buzzer, frequency, duration == 0 ? 0 : milliseconds(duration));
+    }
   }
-  return hw_buzzer_tone(_buzzer, frequency, duration == 0 ? 0 : milliseconds(duration));
+  return sounding;
 }
 
 - (void)stop {
-  hw_buzzer_stop(_buzzer);
+  @synchronized(_owner ?: self) {
+    hw_buzzer_stop(_buzzer);
+  }
 }
 
 @end

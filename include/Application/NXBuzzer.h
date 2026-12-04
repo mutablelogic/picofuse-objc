@@ -19,7 +19,7 @@
  * \endcode
  *
  * A tone returns at once, and a timer silences it once its duration's up, so nothing
- * waits for it. A tone replaces one sounding.
+ * waits for it. A tone replaces one sounding. Buzzers can be used from any thread.
  *
  * Buzzers need picofuse's hardware to have started, which NXApplicationMain does before
  * it makes the delegate, or hw_init() does. It's the buzzer's from when it's made until
