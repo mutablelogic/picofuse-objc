@@ -176,13 +176,16 @@
 
 // A click or drag puts the ball under the pointer, where it stays while the button's
 // held, and for a while after. A mouse's pointer is shown where it hovers. The arrow
-// keys nudge the ball a ball's width, and again as they repeat, and Escape quits.
+// keys nudge the ball a ball's width, from any device, and again as they repeat, as do
+// a game's A and X up and B and Y down, such as a Display Pack's buttons, but not a
+// keyboard's letters. Escape quits.
 - (void)input:(NXInputEvent *)event {
-  if ([event isKindOfClass:[NXKeyEvent class]]) {
+  if ([event eventKind] == NXInputEventKindKey) {
     NXKeyEvent *key = (NXKeyEvent *)event;
     if (![key isPressed]) {
       return;
     }
+    BOOL joystick = [event deviceKind] == NXInputDeviceKindJoystick;
     switch ([key keycode]) {
     case KEYCODE_ESC:
       [[NXApplication sharedApplication] terminateWithStatus:0];
@@ -199,10 +202,22 @@
     case KEYCODE_DOWN:
       [self nudgeAcross:0 down:1];
       break;
+    case KEYCODE_A:
+    case KEYCODE_X:
+      if (joystick) {
+        [self nudgeAcross:0 down:-1];
+      }
+      break;
+    case KEYCODE_B:
+    case KEYCODE_Y:
+      if (joystick) {
+        [self nudgeAcross:0 down:1];
+      }
+      break;
     }
     return;
   }
-  if (![event isKindOfClass:[NXMoveEvent class]]) {
+  if ([event eventKind] != NXInputEventKindMove) {
     return;
   }
   NXMoveEvent *move = (NXMoveEvent *)event;

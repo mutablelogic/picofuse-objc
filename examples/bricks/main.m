@@ -20,6 +20,11 @@
 // pointer is shown where it hovers. waveshare970-keyboard.json adds a keyboard and a
 // mouse to the 9.7" HAT: set their paths for yours (see /proc/bus/input/devices).
 //
+// A Pimoroni Qw/ST Pad on the board's I2C connector nudges the ball with its D-pad,
+// A and X up, and B and Y down, as a Display Pack's buttons do:
+// { "pad": { "@class": "QwSTPad" } }. picolipo-pad.json has a Pimoroni Pico LiPo with
+// a 1.14" Display Pack and a pad.
+//
 // It's in classes of its own: Game plays it, with a Ball and a Wall. It runs a worker on every core, so the ball's moved, dragged and
 // drawn at once, and the watchdog, where there's one, resets it if the run loop stops.
 #include "Game.h"

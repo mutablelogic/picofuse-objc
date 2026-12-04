@@ -161,6 +161,7 @@ test_main(0) {
   NXKeyEvent *up = [events objectAtIndex:2];
   test_assert([shift isKindOfClass:[NXKeyEvent class]] && [shift keycode] == KEYCODE_LEFTSHIFT);
   test_assert([a keycode] == KEYCODE_A && [a isPressed] && ![a isRepeat]);
+  test_assert([a eventKind] == NXInputEventKindKey && [a deviceKind] == NXInputDeviceKindKeyboard);
   test_assert(([a modifiers] & NXKeyModifierShift) != 0);
   test_assert([up keycode] == KEYCODE_A && [up isReleased] && ![up isPressed]);
   test_assert([[events objectAtIndex:3] isReleased]);
@@ -172,6 +173,7 @@ test_main(0) {
   test_assert([hovered phase] == NXMovePhaseHover);
   test_assert([hovered point].x == 7 && [hovered point].y == 8);
   test_assert([began isKindOfClass:[NXMoveEvent class]] && [began phase] == NXMovePhaseBegan);
+  test_assert([began eventKind] == NXInputEventKindMove);
   test_assert([began point].x == 3 && [began point].y == 4 && [began slot] == 0);
   test_assert([moved phase] == NXMovePhaseMoved && [moved point].x == 5 && [moved point].y == 6);
   test_assert([ended phase] == NXMovePhaseEnded);

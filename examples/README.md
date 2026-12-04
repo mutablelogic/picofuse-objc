@@ -5,7 +5,7 @@ Small programs using the Application framework, and the Devices framework for br
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
 | [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
-| [bricks](bricks) | A ball breaks bricks on a display until it's interrupted, and the wall's built again once they're gone. Dragging moves the ball, and Escape or closing the window quits | Yes, in a window | Yes, in a window, on the whole screen without a window system, or on a Waveshare e-paper HAT | A Pimoroni Pico Display Pack, Inky Pack or Presto |
+| [bricks](bricks) | A ball breaks bricks on a display until it's interrupted, and the wall's built again once they're gone. Dragging moves the ball, and Escape or closing the window quits | Yes, in a window | Yes, in a window, on the whole screen without a window system, or on a Waveshare e-paper HAT | A Pimoroni Pico Display Pack, Inky Pack or Presto, and a Qw/ST Pad |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
 | [sensors](sensors) | Logs a BME680's temperature, pressure, humidity and gas every two seconds | No I2C | Yes, on the I2C bus (`host.json`) | A Pimoroni Pico LiPo (`picolipo.json`) |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
@@ -48,7 +48,7 @@ For a Pico board, add `-D DEVICES=pico_w` or another board, or a JSON file of br
     -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
-bricks has a JSON file for each display it's built for, with its board, if it isn't for the host, and its settings: `host.json` (a window, or else the whole screen), `presto.json`, `picodisplay114.json`, `picodisplay280.json`, `inkypack.json`, `waveshare750.json` and `waveshare970.json`. Choose one with `-D DEVICES=presto`, which is for the board it names, so it needs no `PICO_BOARD`. Edit a file for your own board or panel, such as the 9.7" HAT's `"vcom"`, in volts from its cable, or `"fast"`, false for partial refreshes in grays.
+bricks has a JSON file for each display it's built for, with its board, if it isn't for the host, and its settings: `host.json` (a window, or else the whole screen), `presto.json`, `picodisplay114.json`, `picodisplay280.json`, `inkypack.json`, `waveshare750.json` and `waveshare970.json`, and `picolipo-pad.json`, a Pimoroni Pico LiPo with a 1.14" Display Pack and a Qw/ST Pad. Choose one with `-D DEVICES=presto`, which is for the board it names, so it needs no `PICO_BOARD`. Edit a file for your own board or panel, such as the 9.7" HAT's `"vcom"`, in volts from its cable, or `"fast"`, false for partial refreshes in grays.
 
 bricks in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bricks, so build the others one by one.
 
