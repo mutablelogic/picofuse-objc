@@ -3,8 +3,7 @@
 # is.
 cmake_minimum_required(VERSION 3.20)
 
-# The installation of picofuse and picofuse-objc: PICOFUSE_SDK, in CMake or the
-# environment, or else /opt/picofuse
+# PICOFUSE_SDK path or else /opt/picofuse
 set(PICOFUSE_SDK "$ENV{PICOFUSE_SDK}" CACHE PATH "The installation of picofuse and picofuse-objc")
 if(NOT PICOFUSE_SDK)
     set(PICOFUSE_SDK /opt/picofuse)

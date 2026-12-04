@@ -3,7 +3,11 @@
 # project(), as it chooses the compiler, then call picofuse_objc_executable():
 #
 #   cmake_minimum_required(VERSION 3.20)
-#   include(/opt/picofuse/cmake/picofuse_objc.cmake)
+#   set(PICOFUSE_SDK "$ENV{PICOFUSE_SDK}" CACHE PATH "The installation of picofuse and picofuse-objc")
+#   if(NOT PICOFUSE_SDK)
+#       set(PICOFUSE_SDK /opt/picofuse)
+#   endif()
+#   include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 #   project(helloworld C)
 #   picofuse_objc_executable(NAME helloworld SOURCES main.m)
 #
