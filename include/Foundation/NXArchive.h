@@ -106,6 +106,12 @@ typedef enum {
 + (id)JSONDecoderWithStream:(NXStream *)stream;
 
 /**
+ * @brief Returns a new archive which reads JSON which has been read already, as maps,
+ * arrays, strings, numbers and NXNull, such as several files merged.
+ */
++ (id)JSONDecoderWithObject:(id)object;
+
+/**
  * @brief Returns a new archive which writes binary to a stream.
  */
 + (id)binaryEncoderWithStream:(NXStream *)stream;

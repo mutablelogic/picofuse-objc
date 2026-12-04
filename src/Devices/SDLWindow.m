@@ -3,6 +3,7 @@
 #include "../Application/NXInputEvent+Private.h"
 #include "NXMethod+Private.h"
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/sdl.h>
 #include <picofuse/hid.h>
 #include <runtime/gcc/runtime.h>
@@ -116,6 +117,33 @@
 
 - (NXString *)description {
   return @"<SDLWindow>";
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are title, width and height, which are 320x240 without them
+- (id)initWithArchive:(NXArchive *)archive {
+  NXString *title = [archive decodeObjectOfClass:[NXString class] forKey:@"title"];
+  NXSize size = NXMakeSize((uint16_t)NXDisplaySetting(archive, @"width", 320),
+                           (uint16_t)NXDisplaySetting(archive, @"height", 240));
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithTitle:title size:size hidden:NO];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  NXSize size = [self size];
+  return [archive encodeUnsignedInt32:size.width forKey:@"width"] &&
+         [archive encodeUnsignedInt32:size.height forKey:@"height"];
+}
+
++ (NXString *)displayHint {
+  return @"picofuse may be built without SDL3, which needs SDL3 installed when it's "
+         @"built, or SDL couldn't start, as without a window system";
 }
 
 @end

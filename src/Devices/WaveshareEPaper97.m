@@ -1,4 +1,5 @@
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/it8951.h>
 #include <picofuse/hw.h>
 
@@ -59,6 +60,37 @@
     hw_deviceio_deinit(_spi);
     _spi = NULL;
   }
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are vcom, from its cable, rotate, partial, and fast, for partial
+// refreshes in black and white, rather than in grays
+- (id)initWithArchive:(NXArchive *)archive {
+  uint16_t vcom = (uint16_t)NXDisplaySetting(archive, @"vcom", 0);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
+  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0);
+  BOOL fast = [archive decodeBoolForKey:@"fast"];
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithVCOM:vcom rotation:rotation partial:partial fast:fast];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  (void)archive;
+  return YES;
+}
+
++ (NXString *)displayHint {
+  return @"Is the HAT attached, with SPI enabled?";
+}
+
+- (BOOL)isEPaper {
+  return YES;
 }
 
 @end

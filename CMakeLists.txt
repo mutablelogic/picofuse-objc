@@ -78,11 +78,18 @@ endif()
 # does .c files. (CMake doesn't know that, so CMAKE_OBJC_STANDARD has no effect.)
 add_compile_options(-Wall -Wextra $<$<COMPILE_LANGUAGE:OBJC>:-std=gnu11>)
 
+# The devices a program's built for, described in JSON, for the examples
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake)
+
 # Install rules
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/install.cmake)
 
 # What a program outside this tree builds with: see examples/helloworld
-install(FILES ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc.cmake DESTINATION cmake)
+install(FILES ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc.cmake
+              ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake DESTINATION cmake)
+
+# The shipped descriptions of displays, which PICO_DISPLAY names
+install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/devices/ DESTINATION devices)
 
 # The examples' sources, built from the installation with examples/CMakeLists.txt
 install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/examples/ DESTINATION examples

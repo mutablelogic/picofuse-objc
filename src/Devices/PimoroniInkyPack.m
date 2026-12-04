@@ -1,4 +1,5 @@
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/pimoroni/inkypack.h>
 
 @implementation PimoroniInkyPack
@@ -36,6 +37,40 @@
   (void)display;
   dev_inkypack_deinit(_pack);
   _pack = NULL;
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are rotate, partial, and speed: default, medium, fast or turbo
+- (id)initWithArchive:(NXArchive *)archive {
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
+  uint8_t partial = (uint8_t)NXDisplaySetting(archive, @"partial", 0);
+  NXString *speed = [archive decodeObjectOfClass:[NXString class] forKey:@"speed"];
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithRotation:rotation
+                          speed:[speed isEqual:@"turbo"]    ? PimoroniInkyPackSpeedTurbo
+                                : [speed isEqual:@"fast"]   ? PimoroniInkyPackSpeedFast
+                                : [speed isEqual:@"medium"] ? PimoroniInkyPackSpeedMedium
+                                                            : PimoroniInkyPackSpeedDefault
+                        partial:partial];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  (void)archive;
+  return YES;
+}
+
++ (NXString *)displayHint {
+  return @"Is a Pimoroni Pico Inky Pack fitted?";
+}
+
+- (BOOL)isEPaper {
+  return YES;
 }
 
 @end

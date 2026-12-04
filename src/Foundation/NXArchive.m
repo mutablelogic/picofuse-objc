@@ -214,6 +214,22 @@ static BOOL is_json_number(const char *s, size_t length, BOOL *integer) {
                                 indent:0] autorelease];
 }
 
++ (id)JSONDecoderWithObject:(id)object {
+  NXArchive *archive = [[[self alloc] initWithStream:nil
+                                              format:NXArchiveFormatJSON
+                                            encoding:NO
+                                              indent:0] autorelease];
+  if (archive != nil) {
+    // Read already, so it has no stream, which isn't a failure here
+    [archive->_failure release];
+    archive->_failure = nil;
+    archive->_read = YES;
+    archive->_root = [object retain];
+    archive->_current = archive->_root;
+  }
+  return archive;
+}
+
 + (id)binaryEncoderWithStream:(NXStream *)stream {
   return [[[self alloc] initWithStream:stream
                                 format:NXArchiveFormatBinary

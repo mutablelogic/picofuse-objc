@@ -1,0 +1,9 @@
+{
+  "display": {
+    "title": "bricks",
+    "size": 480,
+    "clock": 200,
+    "partial": 20,
+    "speed": "turbo"
+  }
+}

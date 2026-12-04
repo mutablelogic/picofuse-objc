@@ -19,7 +19,7 @@
  *
  * \headerfile WaveshareEPaper75HD.h Devices/Devices.h
  */
-@interface WaveshareEPaper75HD : NXDisplay {
+@interface WaveshareEPaper75HD : NXDisplay <NXDisplayDevice> {
 @private
   void *_panel;   ///< picofuse's dev_ssd1677_t
   void *_spi;     ///< Its SPI device

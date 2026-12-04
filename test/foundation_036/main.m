@@ -281,6 +281,15 @@ static void objects(void) {
   Config *empty = decode([Config class], "{\"name\":null}");
   test_assert(empty != nil && empty->name == nil && !empty->enabled && empty->ratio == 0);
   test_assert(empty->origin == nil && empty->points == nil);
+
+  // From what's been read already, such as several files merged, with "@class" too
+  NXMap *read = decode([NXMap class], "{\"@class\":\"Point3\",\"x\":7,\"z\":8}");
+  NXArchive *archive = [NXArchive JSONDecoderWithObject:read];
+  Point *merged = [archive decodeObjectOfClass:[Point class] forKey:nil];
+  test_assert(![archive failed] && object_getClass(merged) == [Point3 class]);
+  test_assert(merged->x == 7 && ((Point3 *)merged)->z == 8);
+  archive = [NXArchive JSONDecoderWithObject:@"x"];
+  test_assert([archive decodeObjectOfClass:[Point class] forKey:nil] == nil && [archive failed]);
 }
 
 static void decoding(void) {

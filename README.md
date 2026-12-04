@@ -48,9 +48,19 @@ Graphics and Devices frameworks:
 
 A program links a framework other than Application with
 `picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
-it uses, and Devices brings Graphics with it: see [examples/bricks](examples/bricks),
-whose display `PICO_DISPLAY` names, as for picofuse's tests. A window on a Mac or Linux
-needs SDL3, which picofuse finds when it's built.
+it uses, and Devices brings Graphics with it. A window on a Mac or Linux needs SDL3,
+which picofuse finds when it's built.
+
+A program with a `devices.json` beside its sources, and `NXApplicationFeatureDevices`,
+has its display from `[[application deviceManager] display]`, as
+[examples/bricks](examples/bricks) does:
+
+* `PICO_DISPLAY` names the display, with picofuse's names, from [devices/](devices)
+* `devices.json` has the program's settings for it, such as `"partial": 20`
+* `PICO_DEVICES` names a file of settings for this hardware, such as
+  `{ "display": { "vcom": 1710 } }`, and on a host, so does `--devices`
+* only the classes they name are linked: see
+  [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
 
 ### Mac
 

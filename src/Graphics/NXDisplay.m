@@ -85,6 +85,10 @@ static void draw_display(pix_display_t *display, pix_bitmap_t *bitmap, void *use
   return NXMakeSize(size.w, size.h);
 }
 
+- (BOOL)isEPaper {
+  return NO;
+}
+
 - (id<NXDisplayDelegate>)delegate {
   return _delegate;
 }

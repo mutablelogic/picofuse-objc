@@ -19,7 +19,7 @@
  *
  * \headerfile DRMDisplay.h Devices/Devices.h
  */
-@interface DRMDisplay : NXDisplay
+@interface DRMDisplay : NXDisplay <NXDisplayDevice>
 
 /**
  * @brief Returns a display on the first DRM device, /dev/dri/card0, or nil if there's

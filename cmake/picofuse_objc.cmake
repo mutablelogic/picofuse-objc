@@ -62,8 +62,11 @@ endif()
 # such as Graphics, and any other installed LIBRARIES. A framework is linked with
 # what it needs, such as picofuse's drivers for Graphics, and only the parts of it
 # the program uses are. NAME and VERSION are what the program reports as its name
-# and version on a board. It's a macro, as the first call sets the compiler and
-# linker up in the calling directory.
+# and version on a board. With a devices.json beside its sources, the devices it
+# describes are NXDeviceManager's, which NXApplicationFeatureDevices makes, and only
+# their classes are linked (see picofuse_objc_devices.cmake), so FRAMEWORKS has
+# Devices. It's a macro, as the first call sets the compiler and linker up in the
+# calling directory.
 macro(picofuse_objc_executable)
     if(NOT _PICOFUSE_OBJC_READY)
         set(_PICOFUSE_OBJC_READY TRUE)
@@ -124,4 +127,21 @@ function(_picofuse_objc_executable)
         LIBRARIES ${_frameworks} picofuse-objc-application ${_ARG_LIBRARIES}
         SOURCES ${_ARG_SOURCES}
     )
+
+    # C's maths, such as sqrtf(), which is a library of its own on Linux
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_link_libraries(${_ARG_NAME} PRIVATE m)
+    endif()
+
+    # Its devices, if it has a devices.json
+    set(_devices "${CMAKE_CURRENT_SOURCE_DIR}/devices.json")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_devices}")
+    if(EXISTS "${_devices}")
+        if(NOT "Devices" IN_LIST _ARG_FRAMEWORKS AND NOT "devices" IN_LIST _ARG_FRAMEWORKS)
+            message(FATAL_ERROR "picofuse_objc_executable: ${_devices} needs FRAMEWORKS Devices")
+        endif()
+        picofuse_objc_devices(${_ARG_NAME} "${_devices}")
+    endif()
 endfunction()
+
+include("${CMAKE_CURRENT_LIST_DIR}/picofuse_objc_devices.cmake")

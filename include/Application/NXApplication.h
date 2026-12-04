@@ -65,6 +65,8 @@
  *
  * \headerfile NXApplication.h Application/Application.h
  */
+@class NXDeviceManager;
+
 @interface NXApplication : NXObject <NXRunLoopDelegate> {
 @private
   NXRunLoop *_runLoop;                    ///< Its run loop
@@ -74,6 +76,7 @@
   void *_hid;                             ///< picofuse's HID, while it runs, or NULL
   NXEnvironment *_environment;            ///< From NXApplicationMain, or nil
   NXMap *_flags;                          ///< The flags' values, from NXApplicationMain
+  NXDeviceManager *_deviceManager;        ///< From NXApplicationMain, or nil
   BOOL _hardware;                         ///< YES to poll picofuse's hardware
   BOOL _watchdogReset;                    ///< YES if the watchdog restarted the device
   int _signal;                            ///< The signal which terminated it, or 0
@@ -112,6 +115,12 @@
  * name, or nil if it wasn't started with it.
  */
 - (NXMap *)flags;
+
+/**
+ * @brief Returns the devices, such as the display, which NXApplicationMain made with
+ * NXApplicationFeatureDevices, or nil without it.
+ */
+- (NXDeviceManager *)deviceManager;
 
 /**
  * @brief Returns the number of workers, which is 0 for one on every core.
@@ -176,6 +185,9 @@ typedef enum {
   NXApplicationFeatureStdioRTT = (1 << 3),
   /// Standard input and output over USB
   NXApplicationFeatureStdioUSB = (1 << 4),
+  /// The Devices framework's NXDeviceManager, as -[NXApplication deviceManager], with
+  /// the devices it's built for, from JSON, such as its display, made before the delegate
+  NXApplicationFeatureDevices = (1 << 5),
 } NXApplicationFeatures;
 
 /**

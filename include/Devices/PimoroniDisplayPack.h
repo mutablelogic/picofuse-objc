@@ -25,7 +25,7 @@ typedef enum {
  *
  * \headerfile PimoroniDisplayPack.h Devices/Devices.h
  */
-@interface PimoroniDisplayPack : NXDisplay {
+@interface PimoroniDisplayPack : NXDisplay <NXDisplayDevice> {
 @private
   void *_pack; ///< picofuse's dev_picodisplay_t
 }

@@ -45,6 +45,8 @@ For a Pico board, add `-D PICO_BOARD=pico_w` or another board. That makes `build
     -c "program build-examples/helloworld/helloworld.elf verify reset exit"
   ```
 
+bricks' display is the one `PICO_DISPLAY` names, such as `-D PICO_DISPLAY=inkypack`, with its settings in [bricks/devices.json](bricks/devices.json). Without one, it's a Presto on its own board, a Pico Display Pack on another, and on a host a window, or else the whole screen. `-D PICO_DEVICES=<file>` adds settings for this hardware, such as `{ "display": { "vcom": 1710 } }` for a Waveshare 9.7" HAT.
+
 bricks in a window needs SDL3 where it's built and run, as picofuse's display libraries link it: `brew install sdl3` on a Mac, `sudo apt install libsdl3-dev` on Debian trixie or Ubuntu 26.04, or `sudo dnf install SDL3-devel` on Fedora. Without it, building every example fails at bricks, so build the others one by one.
 
 The examples in an installation are built against that installation, wherever it was unpacked. Copied elsewhere, they're built against `/opt/picofuse`, unless `-D PICOFUSE_PREFIX` names another. On a Mac, GCC comes from Homebrew, or set `-D CMAKE_C_COMPILER` to use another compiler.

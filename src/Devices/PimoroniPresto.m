@@ -3,6 +3,7 @@
 #include "../Application/NXLight+Private.h"
 #include "NXMethod+Private.h"
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/pimoroni/presto.h>
 #include <runtime/gcc/runtime.h>
 
@@ -80,6 +81,35 @@
   (void)display;
   dev_presto_deinit(_presto);
   _presto = NULL;
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are size, 240 or 480, which is 240 without it, rotate, and clock, in
+// MHz, 150 or 200, which is as it is without it
+- (id)initWithArchive:(NXArchive *)archive {
+  uint16_t size = (uint16_t)NXDisplaySetting(archive, @"size", 240);
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 0);
+  uint32_t mhz = NXDisplaySetting(archive, @"clock", 0);
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithSize:size
+                   rotation:rotation
+                      clock:mhz == 200   ? PimoroniPrestoClock200MHz
+                            : mhz == 150 ? PimoroniPrestoClock150MHz
+                                         : PimoroniPrestoClockKeep];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  return [archive encodeUnsignedInt32:[self size].width forKey:@"size"];
+}
+
++ (NXString *)displayHint {
+  return @"Is this a Pimoroni Presto?";
 }
 
 @end

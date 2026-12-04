@@ -1,5 +1,6 @@
 #include "../Application/NXLight+Private.h"
 #include <Devices/Devices.h>
+#include "NXDisplayDevice+Private.h"
 #include <picofuse/dev/pimoroni/picodisplay.h>
 
 @implementation PimoroniDisplayPack
@@ -42,6 +43,33 @@
   (void)display;
   dev_picodisplay_deinit(_pack);
   _pack = NULL;
+}
+
+
+///////////////////////////////////////////////////////////////////////////////
+// DISPLAY DEVICE
+
+// Its settings are inches, 1.14 or 2.8, which is 1.14 without it, and rotate, which is
+// 90 without it
+- (id)initWithArchive:(NXArchive *)archive {
+  float inches = [archive containsKey:@"inches"] ? [archive decodeFloat32ForKey:@"inches"] : 1.14f;
+  uint16_t rotation = (uint16_t)NXDisplaySetting(archive, @"rotate", 90);
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithSize:inches > 2 ? PimoroniDisplayPack28 : PimoroniDisplayPack114
+                   rotation:rotation];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  NXSize size = [self size];
+  return [archive encodeFloat32:(size.width > 240 || size.height > 240) ? 2.8f : 1.14f
+                         forKey:@"inches"];
+}
+
++ (NXString *)displayHint {
+  return @"Is a Pimoroni Pico Display Pack fitted?";
 }
 
 @end

@@ -35,7 +35,7 @@ typedef enum {
  *
  * \headerfile PimoroniPresto.h Devices/Devices.h
  */
-@interface PimoroniPresto : NXDisplay {
+@interface PimoroniPresto : NXDisplay <NXDisplayDevice> {
 @private
   void *_presto; ///< picofuse's dev_presto_t
   id _target;    ///< Retained, or nil

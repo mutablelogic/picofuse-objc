@@ -16,6 +16,7 @@
 
 #if __OBJC__
 
+#include "NXDeviceManager.h"
 #include "SDLWindow.h"
 #include "DRMDisplay.h"
 #include "PimoroniDisplayPack.h"
