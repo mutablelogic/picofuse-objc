@@ -1,6 +1,19 @@
 # picofuse-objc
 
-Objective-C Framework for Event-Driven Embedded System Development
+Picofuse is an SDK for developing embedded systems. You can use it to build
+applications that run on various boards and hosts, leveraging Objective-C and the
+provided frameworks. See the [examples](examples) for how to get started:
+
+1. Download the SDK from the [releases](https://github.com/mutablelogic/picofuse-objc/releases)
+   on GitHub, for your host.
+2. Unpack it in `/opt`, or another absolute path of your choice.
+3. Set the `PICOFUSE_SDK` environment variable to the installation path, if it's
+   not `/opt/picofuse`.
+4. Create your project from a copy of an example in the `examples` directory, such
+   as `helloworld`.
+5. Run `make` to build your project on the host, or `make DEVICES=<device>` to build
+   for a specific device: one of the project's JSON files, such as `presto` for
+   `presto.json`, or a board, such as `pico_w`.
 
 ## Documentation
 

@@ -14,7 +14,9 @@ Where there's no LED, sensor, button or display, the example prints that and qui
 
 ## Building
 
-All of them, for the Mac or Linux:
+Each example, and this directory, has a Makefile: `make` builds for the host in `build/`, and `make DEVICES=pico_w` for a board in `build-pico_w/`, or with one of bricks' JSON files, such as `make DEVICES=presto`. `make clean` removes them. Copy an example, such as helloworld, to start a project of your own.
+
+Or with CMake, all of them, for the Mac or Linux:
 
 ```sh
 cmake -S /opt/picofuse/examples -B build-examples
