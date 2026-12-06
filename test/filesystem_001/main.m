@@ -17,7 +17,11 @@
 #include <unistd.h>
 #endif
 
-#define DISK_SIZE (128u * 1024u)
+// RAM disks, small enough for an RP2040's heap, of about 180 KB: FAT's at least 96 KB,
+// with its partition table, and a LittleFS held with one is smaller. FAT's is made
+// first, before what's kept, such as the runtime's caches, breaks up the heap.
+#define DISK_SIZE (96u * 1024u)
+#define SMALL_SIZE (32u * 1024u)
 #define FLASH_SIZE (64u * 1024u)
 
 // Writes a string to a file, and returns whether it was all written
@@ -57,10 +61,10 @@ static void check_json(void) {
   // formatted, first, while there's room for it
   test_assert(decode("{\"size\": 2199023321088, \"type\": \"littlefs\"}") == nil);
 #endif
-  NXVolume *volume = decode("{\"size\": 131072, \"type\": \"fat\", \"label\": \"JSON\"}");
+  NXVolume *volume = decode("{\"size\": 98304, \"type\": \"fat\", \"label\": \"JSON\"}");
   test_assert(volume != nil && [volume type] == NXVolumeTypeFAT);
   test_assert_strequal([[volume label] cStr], "JSON");
-  volume = decode("{\"size\": 65536, \"type\": \"littlefs\"}");
+  volume = decode("{\"size\": 32768, \"type\": \"littlefs\"}");
   test_assert(volume != nil && [volume type] == NXVolumeTypeLittleFS);
   volume = nil; // released with the pool, as only a few can be mounted
   test_assert(decode("{}") == nil);
@@ -115,7 +119,7 @@ static void check_volume(NXVolume *volume, NXVolumeType type) {
 // The volumes in a tree
 static void check_tree(void) {
   NXFileManager *files = [[[NXFileManager alloc] init] autorelease];
-  NXVolume *a = [NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeLittleFS label:nil];
+  NXVolume *a = [NXVolume volumeWithSize:SMALL_SIZE type:NXVolumeTypeLittleFS label:nil];
   NXVolume *b = [NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeFAT label:nil];
   test_assert(a != nil && b != nil);
   test_assert([files mountVolume:a named:@"a"]);
@@ -282,14 +286,14 @@ static void check_image(void) {
 test_main(0) {
   hw_init(); // as NXApplicationMain does, for flash
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
-  check_volume([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeLittleFS label:@"SCRATCH"],
-               NXVolumeTypeLittleFS);
-  [pool release];
-  pool = [[NXAutoreleasePool alloc] init];
   check_volume([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeFAT label:@"SCRATCH"],
                NXVolumeTypeFAT);
   test_assert([NXVolume volumeWithSize:0 type:NXVolumeTypeFAT label:nil] == nil);
-  test_assert([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeNone label:nil] == nil);
+  test_assert([NXVolume volumeWithSize:SMALL_SIZE type:NXVolumeTypeNone label:nil] == nil);
+  [pool release];
+  pool = [[NXAutoreleasePool alloc] init];
+  check_volume([NXVolume volumeWithSize:SMALL_SIZE type:NXVolumeTypeLittleFS label:@"SCRATCH"],
+               NXVolumeTypeLittleFS);
   [pool release];
   pool = [[NXAutoreleasePool alloc] init];
   check_tree();
