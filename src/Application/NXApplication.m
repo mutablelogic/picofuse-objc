@@ -47,8 +47,8 @@ BOOL NXApplicationAddPoll(void (*poll)(void)) {
 - (void)startHandler:(const NXApplicationHandler *)handler;
 @end
 
-// Started then if the run loop's running, under the application's lock, so it's started
-// once, by this or as the run loop starts
+// Started then if the run loop's running, and only then published to the workers, under
+// the application's lock, so it's started once, by this or as the run loop starts
 BOOL NXApplicationAddHandler(const NXApplicationHandler *handler) {
   if (handler == NULL) {
     return NO;
@@ -63,13 +63,11 @@ BOOL NXApplicationAddHandler(const NXApplicationHandler *handler) {
         found = handlers[i] == handler;
       }
       if (!found && count < NXAPPLICATION_HANDLERS) {
+        [app startHandler:handler];
         handlers[count] = handler;
         sys_atomic_set(&handler_count, count + 1);
         added = YES;
       }
-    }
-    if (added) {
-      [app startHandler:handler];
     }
   }
   return found || added;
