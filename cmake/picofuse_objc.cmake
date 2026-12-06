@@ -65,6 +65,7 @@ endif()
 # picofuse_objc_executable(NAME <target>
 #                          SOURCES <file> ...
 #                          [FRAMEWORKS <framework> ...]
+#                          [FILESYSTEMS <filesystem> ...]
 #                          [LIBRARIES <lib> ...]
 #                          [VERSION <version>])
 #
@@ -77,7 +78,9 @@ endif()
 # host.json, the devices it describes are NXDeviceManager's, which
 # NXApplicationFeatureDevices makes, and only their classes are linked (see
 # picofuse_objc_devices.cmake), so FRAMEWORKS has Devices. With FRAMEWORKS Filesystem,
-# NXFileManager is linked, which NXApplicationFeatureFiles makes. It's a macro, as the first call sets the compiler and linker up in the
+# NXFileManager is linked, which NXApplicationFeatureFiles makes, and on a board, only
+# the FILESYSTEMS named, fat and littlefs: LittleFS if there are none, for flash, and
+# FAT as well on a board with a card slot, the Presto. It's a macro, as the first call sets the compiler and linker up in the
 # calling directory.
 macro(picofuse_objc_executable)
     if(NOT _PICOFUSE_OBJC_READY)
@@ -123,7 +126,7 @@ macro(picofuse_objc_executable)
 endmacro()
 
 function(_picofuse_objc_executable)
-    cmake_parse_arguments(_ARG "" "NAME;VERSION" "FRAMEWORKS;LIBRARIES;SOURCES" ${ARGN})
+    cmake_parse_arguments(_ARG "" "NAME;VERSION" "FILESYSTEMS;FRAMEWORKS;LIBRARIES;SOURCES" ${ARGN})
     if(NOT _ARG_NAME OR NOT _ARG_SOURCES)
         message(FATAL_ERROR "picofuse_objc_executable: NAME and SOURCES are required")
     endif()
@@ -163,5 +166,5 @@ function(_picofuse_objc_executable)
         picofuse_objc_devices(${_ARG_NAME} "${_devices}")
     endif()
 
-    picofuse_objc_link_managers(${_ARG_NAME} ${_ARG_FRAMEWORKS})
+    picofuse_objc_link_managers(${_ARG_NAME} ${_ARG_FRAMEWORKS} FILESYSTEMS ${_ARG_FILESYSTEMS})
 endfunction()

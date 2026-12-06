@@ -60,6 +60,10 @@ typedef enum {
  * { "flash": 1048576, "label": "FLASH" }
  * \endcode
  *
+ * On a board, a program has the filesystems picofuse_objc_executable()'s FILESYSTEMS
+ * names: LittleFS if it names none, and FAT as well on a board with a card slot. Others
+ * aren't mounted or formatted. A host has both.
+ *
  * A volume's mounted until it's deallocated, and its files' streams fail once it is. A
  * few volumes can be mounted at once, and a few files open, across all of them: see
  * picofuse's FS_VOLUME_CAPACITY and FS_FILE_CAPACITY. Volumes can be used from any

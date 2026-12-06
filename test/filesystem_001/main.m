@@ -17,6 +17,10 @@
 #include <unistd.h>
 #endif
 
+// Both, as picofuse_objc_executable() links only those a board needs
+FS_VOLUME_LINK_FAT();
+FS_VOLUME_LINK_LITTLEFS();
+
 // RAM disks, small enough for an RP2040's heap, of about 180 KB: FAT's at least 96 KB,
 // with its partition table, and a LittleFS held with one is smaller. FAT's is made
 // first, before what's kept, such as the runtime's caches, breaks up the heap.

@@ -5,6 +5,10 @@
 #include <Filesystem/Filesystem.h>
 #include <test/test.h>
 
+// Both, as picofuse_objc_executable() links only those a board needs
+FS_VOLUME_LINK_FAT();
+FS_VOLUME_LINK_LITTLEFS();
+
 @interface Controller : NXObject <NXApplicationDelegate> {
   BOOL _before; // the file manager was there as it was made
 }

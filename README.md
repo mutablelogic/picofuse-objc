@@ -70,7 +70,9 @@ Graphics, Devices, Network and Filesystem frameworks:
 A program links a framework other than Application with
 `picofuse_objc_executable(... FRAMEWORKS Devices)`, which links only the parts
 it uses, and Devices brings Graphics with it. A window on a Mac or Linux needs SDL3,
-which picofuse finds when it's built.
+which picofuse finds when it's built. With Filesystem, a board links only the
+filesystems it needs: LittleFS, for flash, and FAT as well on a Presto, for its card
+slot, or `FILESYSTEMS fat littlefs` to choose. A host has both.
 
 A program describes its hardware in a JSON file beside its sources, one for each
 setup, such as [examples/bricks/presto.json](examples/bricks/presto.json):

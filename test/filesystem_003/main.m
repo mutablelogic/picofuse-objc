@@ -9,11 +9,15 @@
 #include <Filesystem/Filesystem.h>
 #include <test/test.h>
 
+// Both, as picofuse_objc_executable() links only those a board needs
+FS_VOLUME_LINK_FAT();
+FS_VOLUME_LINK_LITTLEFS();
+
 static const char devices[] = "{ \"volumes\": {"
-                              "  \"scratch\": { \"size\": 65536, \"type\": \"littlefs\" },"
+                              "  \"scratch\": { \"size\": 32768, \"type\": \"littlefs\" },"
                               "  \"bad\": { \"type\": \"ntfs\" },"
-                              "  \"a/b\": { \"size\": 65536, \"type\": \"littlefs\" },"
-                              "  \"sd\": { \"size\": 65536, \"type\": \"littlefs\" } } }";
+                              "  \"a/b\": { \"size\": 32768, \"type\": \"littlefs\" },"
+                              "  \"sd\": { \"size\": 32768, \"type\": \"littlefs\" } } }";
 
 __attribute__((constructor)) static void register_devices(void) {
   NXDeviceManagerRegister("filesystem_003", devices);
