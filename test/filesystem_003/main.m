@@ -9,6 +9,10 @@
 #include <Filesystem/Filesystem.h>
 #include <test/test.h>
 
+// Both, as picofuse_objc_executable() links only those a board needs
+FS_VOLUME_LINK_FAT();
+FS_VOLUME_LINK_LITTLEFS();
+
 static const char devices[] = "{ \"volumes\": {"
                               "  \"scratch\": { \"size\": 65536, \"type\": \"littlefs\" },"
                               "  \"bad\": { \"type\": \"ntfs\" },"
