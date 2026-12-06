@@ -37,6 +37,18 @@ static uint32_t milliseconds(NXDuration duration) {
   return object;
 }
 
+// The board's own, which makes its pin and PWM, and releases them
++ (NXBuzzer *)default {
+  hw_buzzer_t *buzzer = hw_buzzer_init_default();
+  NXBuzzer *object = buzzer == NULL ? nil : [[[self alloc] init] autorelease];
+  if (object == nil) {
+    hw_buzzer_deinit(buzzer);
+    return nil;
+  }
+  object->_buzzer = buzzer;
+  return object;
+}
+
 - (void)dealloc {
   if (_owner != nil) {
     [_owner release];
@@ -51,27 +63,18 @@ static uint32_t milliseconds(NXDuration duration) {
 ///////////////////////////////////////////////////////////////////////////////
 // METHODS
 
-// Tones and stops are one at a time, as picofuse's buzzer can lose its timer to two at
-// once, such as from timers firing together: locked on its owner, which other wrappers
-// of the same buzzer share, or else on itself
+// picofuse's buzzer takes calls from several threads, one after another, so there's
+// no lock here
 - (BOOL)toneWithFrequency:(uint32_t)frequency duration:(NXDuration)duration {
-  BOOL sounding;
-  @synchronized(_owner ?: self) {
-    if (duration < 0) {
-      hw_buzzer_stop(_buzzer);
-      sounding = NO;
-    } else {
-      sounding =
-          hw_buzzer_tone(_buzzer, frequency, duration == 0 ? 0 : milliseconds(duration));
-    }
+  if (duration < 0) {
+    hw_buzzer_stop(_buzzer);
+    return NO;
   }
-  return sounding;
+  return hw_buzzer_tone(_buzzer, frequency, duration == 0 ? 0 : milliseconds(duration));
 }
 
 - (void)stop {
-  @synchronized(_owner ?: self) {
-    hw_buzzer_stop(_buzzer);
-  }
+  hw_buzzer_stop(_buzzer);
 }
 
 @end

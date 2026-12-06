@@ -14,7 +14,7 @@
  * as -[PimoroniPresto buzzer].
  *
  * \code
- * NXBuzzer *buzzer = [NXBuzzer buzzerWithPin:43];
+ * NXBuzzer *buzzer = [NXBuzzer default]; // or [NXBuzzer buzzerWithPin:43]
  * [buzzer toneWithFrequency:440 duration:200 * NXMillisecond];
  * \endcode
  *
@@ -34,6 +34,14 @@
   void *_pwm;    ///< The PWM, if the buzzer made it, or NULL
   id _owner;     ///< What owns the buzzer, if this didn't make it, which is retained
 }
+
+/**
+ * @brief Returns the board's own buzzer, such as a Pimoroni Presto's piezo.
+ * @return The buzzer, which is silent, or nil if the board has none, as on a Mac or
+ * Linux, or its pin's in use, such as by another default one, or a device which
+ * has the buzzer, such as PimoroniPresto: use -[PimoroniPresto buzzer] then.
+ */
++ (NXBuzzer *)default;
 
 /**
  * @brief Returns a buzzer on a pin of bank 0 driven by PWM.
