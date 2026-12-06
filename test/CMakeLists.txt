@@ -1,9 +1,19 @@
-# On a board, a test is flashed and run with picofuse's testrunner, through a
-# debug probe. It comes from the installation's host build.
+# On a board, a test is flashed and run with picofuse's testrunner, from the
+# installation's host build: through a debug probe, or with PICOFUSE_TEST_PICOTOOL,
+# over USB, with picotool, its output over USB too (see test/test.h)
+set(PICOFUSE_TEST_PICOTOOL "" CACHE FILEPATH
+    "picotool, to run a board's tests over USB rather than through a debug probe")
 if(CMAKE_CROSSCOMPILING)
-    set(TESTRUNNER "${PICOFUSE_PREFIX}/bin/testrunner")
-    pkg_get_variable(_platform picosdk platform)
-    string(REGEX REPLACE "-.*$" "" _chip "${_platform}") # rp2350-arm-s => rp2350
+    set(TESTRUNNER "${PICOFUSE_PREFIX}/bin/testrunner" CACHE FILEPATH
+        "picofuse's testrunner, which runs a board's tests")
+    if(PICOFUSE_TEST_PICOTOOL)
+        set(_runner --picotool "${PICOFUSE_TEST_PICOTOOL}")
+        add_compile_definitions(TEST_STDIO_USB)
+    else()
+        pkg_get_variable(_platform picosdk platform)
+        string(REGEX REPLACE "-.*$" "" _chip "${_platform}") # rp2350-arm-s => rp2350
+        set(_runner --target target/${_chip}.cfg)
+    endif()
 endif()
 
 # objc_executable(NAME SOURCES... [LIBRARIES <lib> ...])
@@ -37,7 +47,7 @@ function(objc_test_add NAME)
             set(_timeout --timeout ${_ADD_TIMEOUT})
         endif()
         add_test(NAME ${NAME}
-            COMMAND ${TESTRUNNER} ${_timeout} --target target/${_chip}.cfg
+            COMMAND ${TESTRUNNER} ${_timeout} ${_runner}
                     $<TARGET_FILE:${NAME}>)
 
         # There's only one board
@@ -690,7 +700,7 @@ objc_executable(filesystem_002
 )
 if(CMAKE_CROSSCOMPILING)
     add_test(NAME filesystem_002
-        COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg
+        COMMAND ${TESTRUNNER} --timeout 30 ${_runner}
                 $<TARGET_FILE:filesystem_002>)
     set_tests_properties(filesystem_002 PROPERTIES RESOURCE_LOCK board)
 else()
@@ -708,7 +718,7 @@ if(PICO_BOARD STREQUAL "pimoroni_presto")
 endif()
 if(CMAKE_CROSSCOMPILING)
     add_test(NAME filesystem_003
-        COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg
+        COMMAND ${TESTRUNNER} --timeout 30 ${_runner}
                 $<TARGET_FILE:filesystem_003>)
     set_tests_properties(filesystem_003 PROPERTIES RESOURCE_LOCK board)
 else()
@@ -725,7 +735,7 @@ objc_executable(application_003
 if(CMAKE_CROSSCOMPILING)
     # It runs for longer than the watchdog's timeout, so than the runner waits for
     add_test(NAME application_003
-        COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg
+        COMMAND ${TESTRUNNER} --timeout 30 ${_runner}
                 $<TARGET_FILE:application_003>)
     set_tests_properties(application_003 PROPERTIES RESOURCE_LOCK board)
 else()
@@ -744,7 +754,7 @@ if(CMAKE_CROSSCOMPILING)
         LIBRARIES picofuse-objc-foundation picofuse-objc-application
     )
     add_test(NAME application_004
-        COMMAND ${TESTRUNNER} --timeout 30 --target target/${_chip}.cfg
+        COMMAND ${TESTRUNNER} --timeout 30 ${_runner}
                 $<TARGET_FILE:application_004>)
     set_tests_properties(application_004 PROPERTIES RESOURCE_LOCK board)
 endif()

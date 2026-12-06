@@ -91,7 +91,8 @@ setup, such as [examples/bricks/presto.json](examples/bricks/presto.json):
 * on a host, `--devices <file>` adds settings, such as a panel's `"vcom"`
 * `"volumes"` are mounted by `[application fileManager]`, with `NXApplicationFeatureFiles`,
   such as `"data": { "image": "data.img" }`, or on a Pico, `"flash": { "flash": 1048576 }`,
-  which keeps its files across resets
+  which keeps its files across resets; a board's build fails if they don't fit in flash
+  beside the program
 * see [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
 
 The frameworks themselves are still built for a board with `PICO_BOARD`, below.
@@ -166,6 +167,9 @@ make PICO_BOARD=pico2_w BUILD_DIR=build-pico2_w install
 * To flash and run the tests, connect the board through a debug probe, and use
   `make PICO_BOARD=pico2_w BUILD_DIR=build-pico2_w test`. This needs `openocd`,
   and the host installation of picofuse, for `testrunner`.
+* Or over USB, without a probe: configure with
+  `-D PICOFUSE_TEST_PICOTOOL=/opt/picofuse/bin/picotool`, and the tests are loaded
+  with `picotool`, and print over USB.
 * If the LLVM toolchain is elsewhere, run
   `cmake -B <build directory> -D PICO_BOARD=<board> -D LLVM_ARM_TOOLCHAIN=<dir>`
   first.

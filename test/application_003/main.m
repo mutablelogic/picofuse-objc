@@ -10,7 +10,7 @@
 
 #define FEATURES                                                                         \
   (NXApplicationFeatureMulticore | NXApplicationFeatureWatchdog |                        \
-   NXApplicationFeatureSignals | NXApplicationFeatureStdioRTT)
+   NXApplicationFeatureSignals | TEST_FEATURE_STDIO)
 
 @interface Controller : NXObject <NXApplicationDelegate>
 @end
@@ -24,6 +24,11 @@
                                    [NXArgument argumentWithName:@"host" short:@"h"
                                                         default:@"localhost"],
                                    nil];
+}
+// Before the watchdog's enabled, which a slow connection could outlast
+- (id)init {
+  test_stdio_wait();
+  return [super init];
 }
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   test_assert(!reset);
