@@ -10,6 +10,7 @@
 #include <test/test.h>
 #if !defined(SYSTEM_NAME_PICO)
 #include <stdio.h>
+#include <stdlib.h> // mkstemp, which glibc only declares here
 #include <unistd.h>
 #endif
 
