@@ -39,7 +39,7 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 // LIFECYCLE
 
 + (NXVolume *)volumeWithSize:(size_t)size type:(NXVolumeType)type label:(NXString *)label {
-  hw_block_t *block = hw_block_arena_init(NULL, size / NXVOLUME_BLOCK_SIZE, NXVOLUME_BLOCK_SIZE);
+  hw_block_t *block = hw_block_init_arena(NULL, size / NXVOLUME_BLOCK_SIZE, NXVOLUME_BLOCK_SIZE);
   return [self volumeWithBlock:block type:type label:label];
 }
 
@@ -87,7 +87,7 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
   // Released with the volume, or if it can't be mounted
   hw_block_t *block =
       isImage ? hw_block_init_device([image cStr], true)
-              : hw_block_arena_init(NULL, (size_t)(size / NXVOLUME_BLOCK_SIZE), NXVOLUME_BLOCK_SIZE);
+              : hw_block_init_arena(NULL, (size_t)(size / NXVOLUME_BLOCK_SIZE), NXVOLUME_BLOCK_SIZE);
   if (block == NULL) {
     [archive failWithReason:isImage ? @"its image can't be opened" : @"there isn't the memory"];
     [self release];
