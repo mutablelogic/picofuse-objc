@@ -594,7 +594,7 @@ objc_test(application_009
     LIBRARIES picofuse-objc-foundation picofuse-objc-application
 )
 if(PICO_BOARD STREQUAL "pimoroni_presto")
-    target_compile_definitions(application_009 PRIVATE BUZZER_PIN=43 DEFAULT_BUZZER=1)
+    target_compile_definitions(application_009 PRIVATE BUZZER_PIN=43)
 endif()
 
 # LinuxInput: Linux input events through a named pipe, as NXKeyEvents and NXMoveEvents

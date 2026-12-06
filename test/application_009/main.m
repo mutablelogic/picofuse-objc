@@ -3,7 +3,7 @@
 // replacing it, each read back from the pin, which toggles while it sounds and is low
 // once it's silent; a frequency out of range, or a duration less than zero, refused;
 // and a buzzer on a pin made, and made again once released, and the board's own, on a
-// Presto. Where there's no PWM, as on a Mac, or GPIO, as in a container, there's no
+// board with one, such as a Presto. Where there's no PWM, as on a Mac, or GPIO, as in a container, there's no
 // buzzer, and no default one.
 #include "../../src/Application/NXBuzzer+Private.h"
 #include <Application/Application.h>
@@ -14,6 +14,9 @@
 #if defined(SYSTEM_NAME_PICO) && !defined(BUZZER_PIN)
 #define BUZZER_PIN 2
 #endif
+
+// The board's own buzzer's pin, or HW_BUZZER_GPIO_NONE
+#define DEFAULT_BUZZER_PIN hw_buzzer_gpio_default()
 
 #if defined(BUZZER_PIN)
 // How often the pin changes over 10 ms, which is about 17 times at 880 Hz, and none
@@ -102,28 +105,29 @@ test_main(0) {
   test_assert([NXBuzzer buzzerWithPin:BUZZER_PIN] != nil);
   [pool release];
 
-  // The board's own, which sounds, on a Presto, made again once released, but not
-  // twice at once, as its pin's in use; none on other boards
+  // The board's own, which sounds, on a board with one, made again once released,
+  // but not twice at once, as its pin's in use; none on other boards
   pool = [[NXAutoreleasePool alloc] init];
   NXBuzzer *board = [NXBuzzer default];
-#if defined(DEFAULT_BUZZER)
-  test_assert(board != nil);
-  test_assert([NXBuzzer default] == nil);
-  test_assert([board toneWithFrequency:880 duration:50 * NXMillisecond]);
-  sys_sleep_ms(100);
-#else
-  test_assert(board == nil);
-#endif
+  if (DEFAULT_BUZZER_PIN != HW_BUZZER_GPIO_NONE) {
+    test_assert(board != nil);
+    test_assert([NXBuzzer default] == nil);
+    test_assert([board toneWithFrequency:880 duration:50 * NXMillisecond]);
+    sys_sleep_ms(100);
+  } else {
+    test_assert(board == nil);
+  }
   [pool release];
-#if defined(DEFAULT_BUZZER)
-  pool = [[NXAutoreleasePool alloc] init];
-  test_assert([NXBuzzer default] != nil);
-  [pool release];
-#endif
+  if (DEFAULT_BUZZER_PIN != HW_BUZZER_GPIO_NONE) {
+    pool = [[NXAutoreleasePool alloc] init];
+    test_assert([NXBuzzer default] != nil);
+    [pool release];
+  }
 #else
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
   NXBuzzer *buzzer = [NXBuzzer buzzerWithPin:17];
   sys_printf("[application_009] buzzer=%s\n", buzzer == nil ? "none" : "made");
+  test_assert(DEFAULT_BUZZER_PIN == HW_BUZZER_GPIO_NONE);
   test_assert([NXBuzzer default] == nil);
   [buzzer toneWithFrequency:440 duration:NXMillisecond];
   [pool release];
