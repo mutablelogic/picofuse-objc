@@ -14,6 +14,11 @@ static NXApplication *shared = nil;
 static void (*polls[NXAPPLICATION_POLLS])(void) = {NULL};
 static sys_atomic_t poll_count = {0};
 
+// Other frameworks' handlers: set once each, before the count which publishes it
+#define NXAPPLICATION_HANDLERS 4
+static const NXApplicationHandler *handlers[NXAPPLICATION_HANDLERS] = {NULL};
+static sys_atomic_t handler_count = {0};
+
 // Held while the hardware's polled - see NXApplicationHardwareLock()
 static NXObject *hardware_lock = nil;
 
@@ -39,11 +44,49 @@ BOOL NXApplicationAddPoll(void (*poll)(void)) {
 @interface NXApplication (Private)
 - (BOOL)handleHIDEvent:(sys_event_t)event;
 - (void)pollHID;
+- (void)startHandler:(const NXApplicationHandler *)handler;
 @end
 
-// The run loop's event handler and poll function, for HID
+// Started then if the run loop's running, under the application's lock, so it's started
+// once, by this or as the run loop starts
+BOOL NXApplicationAddHandler(const NXApplicationHandler *handler) {
+  if (handler == NULL) {
+    return NO;
+  }
+  NXApplication *app = [NXApplication sharedApplication];
+  BOOL found = NO;
+  BOOL added = NO;
+  @synchronized(app) {
+    @synchronized([NXApplication class]) {
+      uint32_t count = sys_atomic_get(&handler_count);
+      for (uint32_t i = 0; i < count && !found; i++) {
+        found = handlers[i] == handler;
+      }
+      if (!found && count < NXAPPLICATION_HANDLERS) {
+        handlers[count] = handler;
+        sys_atomic_set(&handler_count, count + 1);
+        added = YES;
+      }
+    }
+    if (added) {
+      [app startHandler:handler];
+    }
+  }
+  return found || added;
+}
+
+// The run loop's event handler and poll function, for HID and the other frameworks
 static BOOL handle_event(sys_event_t event) {
-  return [shared handleHIDEvent:event];
+  if ([shared handleHIDEvent:event]) {
+    return YES;
+  }
+  uint32_t count = sys_atomic_get(&handler_count);
+  for (uint32_t i = 0; i < count; i++) {
+    if (handlers[i]->handle != NULL && handlers[i]->handle(event)) {
+      return YES;
+    }
+  }
+  return NO;
 }
 
 static void poll_hid(void) {
@@ -199,6 +242,10 @@ static size_t index_of(NXArray *array, id object) {
     if (_hid == NULL) {
       sys_panicf("-[NXApplication run] HID couldn't be initialized");
     }
+    uint32_t count = sys_atomic_get(&handler_count);
+    for (uint32_t i = 0; i < count; i++) {
+      [self startHandler:handlers[i]];
+    }
     // In the order they were attached, so the first get what HID has
     size_t i = 0;
     while (i < [_sources count]) {
@@ -239,6 +286,12 @@ static size_t index_of(NXArray *array, id object) {
     }
     hid_deinit(_hid);
     _hid = NULL;
+    uint32_t count = sys_atomic_get(&handler_count);
+    for (uint32_t i = 0; i < count; i++) {
+      if (handlers[i]->stop != NULL) {
+        handlers[i]->stop();
+      }
+    }
   }
 }
 
@@ -275,9 +328,16 @@ static size_t index_of(NXArray *array, id object) {
   return YES;
 }
 
-// On every worker, after each event, or every few ms without one: HID and the hardware,
-// which skip the parts tied to the main worker elsewhere; and on the main worker only,
-// other frameworks' poll functions, such as drawing the displays
+// While it runs, which is while there's HID
+- (void)startHandler:(const NXApplicationHandler *)handler {
+  if (_hid != NULL && handler->start != NULL) {
+    handler->start([_runLoop queue]);
+  }
+}
+
+// On every worker, after each event, or every few ms without one: HID, the hardware and
+// other frameworks' handlers, which skip the parts tied to the main worker elsewhere; and
+// on the main worker only, other frameworks' poll functions
 - (void)pollHID {
   hid_t *hid = _hid;
   if (hid != NULL) {
@@ -286,6 +346,12 @@ static size_t index_of(NXArray *array, id object) {
   if (_hardware) {
     @synchronized(NXApplicationHardwareLock()) {
       hw_poll();
+    }
+  }
+  uint32_t handled = sys_atomic_get(&handler_count);
+  for (uint32_t i = 0; i < handled; i++) {
+    if (handlers[i]->poll != NULL) {
+      handlers[i]->poll();
     }
   }
   if (!sys_runloop_main()) {

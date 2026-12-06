@@ -16,7 +16,7 @@
  */
 @protocol NXDisplayDelegate
 /**
- * @brief Called on worker 0 to draw the part of a display which has changed. What's
+ * @brief Called on any worker to draw the part of a display which has changed. What's
  * outside it may not be shown, so it's best to draw all of it, which is the whole
  * display the first time.
  * @param display The display.
@@ -34,10 +34,12 @@
  * its own, such as SDLWindow, so this isn't made itself.
  * @ingroup Graphics
  *
- * It's drawn by its delegate, on worker 0, once it has changed, at most as often as its
- * interval and the device allow: an e-ink panel, for one, takes seconds to refresh. It
- * keeps what was drawn, so only what changes needs drawing again. Its delegate is first
- * asked to draw all of it.
+ * It's drawn by its delegate once it has changed, at most as often as its interval and
+ * the device allow: an e-ink panel, for one, takes seconds to refresh. It's drawn on
+ * whichever worker is free, one draw at a time, or on worker 0 for a display which has
+ * to be, such as SDLWindow, so a delegate with more than one worker locks what it shares
+ * with its events. It keeps what was drawn, so only what changes needs drawing again.
+ * Its delegate is first asked to draw all of it.
  *
  * \code
  * SDLWindow *display = [SDLWindow windowWithTitle:@"demo" size:NXMakeSize(320, 240)];
@@ -45,8 +47,8 @@
  * [[NXApplication sharedApplication] attachDisplay:display];
  * \endcode
  *
- * The run loop redraws it after each event it dispatches on worker 0, or every 50 ms
- * without one, so animating it with an NXTimer redraws it on each tick.
+ * The run loop redraws it after each event it dispatches, or every few ms without one,
+ * so animating it with an NXTimer redraws it on each tick.
  *
  * A subclass makes its pix display, and gives it to -initWithDisplay:, and overrides
  * -deinitDisplay: if it isn't freed with pix_display_deinit().
