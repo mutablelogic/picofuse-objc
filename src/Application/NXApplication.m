@@ -275,8 +275,9 @@ static size_t index_of(NXArray *array, id object) {
   return YES;
 }
 
-// On worker 0, after each event there, or every 50 ms without one: HID, the hardware,
-// which feeds the watchdog, and other frameworks' poll functions
+// On every worker, after each event, or every few ms without one: HID and the hardware,
+// which skip the parts tied to the main worker elsewhere; and on the main worker only,
+// other frameworks' poll functions, such as drawing the displays
 - (void)pollHID {
   hid_t *hid = _hid;
   if (hid != NULL) {
@@ -286,6 +287,9 @@ static size_t index_of(NXArray *array, id object) {
     @synchronized(NXApplicationHardwareLock()) {
       hw_poll();
     }
+  }
+  if (!sys_runloop_main()) {
+    return;
   }
   uint32_t count = sys_atomic_get(&poll_count);
   for (uint32_t i = 0; i < count; i++) {
