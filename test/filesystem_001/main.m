@@ -2,11 +2,14 @@
 // labels and space; a file written and read back, described, listed, moved and removed;
 // directories; the tree, with the volumes as its root's directories, paths on each,
 // and moving between them refused; the board's volumes, which a file manager releases
-// with it; volumes from JSON, in memory, and those which can't be refused; and, on a
-// host, a disk image formatted, written, and mounted again with what was written, and
-// mounted from JSON.
+// with it; volumes from JSON, in memory, and those which can't be refused; on a Pico,
+// flash, formatted when there's nothing on it, then mounted again with what was written,
+// also from JSON, and kept when FAT's asked for, and elsewhere refused; and, on a host, a
+// disk image formatted, written, and mounted again with what was written, and mounted
+// from JSON.
 #include <Filesystem/Filesystem.h>
 #include <string.h>
+#include <picofuse/hw.h>
 #include <test/test.h>
 #if !defined(SYSTEM_NAME_PICO)
 #include <stdio.h>
@@ -15,6 +18,7 @@
 #endif
 
 #define DISK_SIZE (128u * 1024u)
+#define FLASH_SIZE (64u * 1024u)
 
 // Writes a string to a file, and returns whether it was all written
 static BOOL write_file(id files, NXString *path, NXString *contents) {
@@ -188,7 +192,55 @@ static void check_board(void) {
   }
 }
 
-#if !defined(SYSTEM_NAME_PICO)
+#if defined(SYSTEM_NAME_PICO)
+// Erases the flash a volume of FLASH_SIZE has, so there's nothing on it
+static void erase_flash(void) {
+  hw_block_t *block = hw_block_init_flash(FLASH_SIZE);
+  test_assert(block != NULL);
+  size_t step = hw_block_erase_size(block) / hw_block_size(block);
+  for (size_t i = 0; i < hw_block_count(block); i += step) {
+    test_assert(hw_block_erase(block, i));
+  }
+  hw_block_deinit(block);
+}
+
+// Flash: LittleFS formatted when there's nothing on it, and mounted again, with its
+// label and what was written, from JSON too, and kept when FAT's asked for, which
+// flash refuses
+static void check_flash(void) {
+  erase_flash();
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  NXVolume *volume = [NXVolume volumeWithFlash:FLASH_SIZE label:@"FLASH"];
+  test_assert(volume != nil && [volume type] == NXVolumeTypeLittleFS);
+  test_assert_strequal([[volume label] cStr], "FLASH");
+  test_assert([volume size] == FLASH_SIZE);
+  test_assert(write_file(volume, @"/kept.txt", @"kept\n"));
+  [pool release];
+
+  pool = [[NXAutoreleasePool alloc] init];
+  volume = [NXVolume volumeWithFlash:FLASH_SIZE label:@"OTHER"];
+  test_assert(volume != nil && [volume type] == NXVolumeTypeLittleFS);
+  test_assert_strequal([[volume label] cStr], "FLASH");
+  test_assert_strequal([read_file(volume, @"/kept.txt") cStr], "kept\n");
+  [pool release];
+
+  pool = [[NXAutoreleasePool alloc] init];
+  test_assert(decode("{\"flash\": 65536, \"type\": \"fat\"}") == nil);
+  test_assert(decode("{\"flash\": 65536, \"size\": 65536, \"type\": \"littlefs\"}") == nil);
+  volume = decode("{\"flash\": 65536}");
+  test_assert(volume != nil && [volume type] == NXVolumeTypeLittleFS);
+  test_assert_strequal([read_file(volume, @"/kept.txt") cStr], "kept\n");
+  [pool release];
+}
+#else
+// Flash is a Pico's
+static void check_flash(void) {
+  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
+  test_assert([NXVolume volumeWithFlash:FLASH_SIZE label:nil] == nil);
+  test_assert(decode("{\"flash\": 65536}") == nil);
+  [pool release];
+}
+
 // A disk image, formatted, and mounted again with what was written
 static void check_image(void) {
   char path[] = "/tmp/filesystem_001_XXXXXX";
@@ -228,6 +280,7 @@ static void check_image(void) {
 // Each in a pool of its own, so its volumes are unmounted after it, as only a few can
 // be mounted at once
 test_main(0) {
+  hw_init(); // as NXApplicationMain does, for flash
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
   check_volume([NXVolume volumeWithSize:DISK_SIZE type:NXVolumeTypeLittleFS label:@"SCRATCH"],
                NXVolumeTypeLittleFS);
@@ -247,6 +300,7 @@ test_main(0) {
   pool = [[NXAutoreleasePool alloc] init];
   check_json();
   [pool release];
+  check_flash();
 #if !defined(SYSTEM_NAME_PICO)
   check_image();
 #endif

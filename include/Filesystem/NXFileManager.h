@@ -49,7 +49,8 @@
  * \code
  * "volumes": {
  *   "data": { "image": "data.img" },
- *   "scratch": { "size": 65536, "type": "littlefs" }
+ *   "scratch": { "size": 65536, "type": "littlefs" },
+ *   "flash": { "flash": 1048576 }
  * }
  * \endcode
  */

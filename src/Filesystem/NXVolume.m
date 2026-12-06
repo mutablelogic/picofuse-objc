@@ -30,6 +30,10 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 
 @interface NXVolume (Made)
 - (id)initWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label;
+- (id)initWithBlock:(hw_block_t *)block
+               type:(NXVolumeType)type
+              label:(NXString *)label
+               keep:(BOOL)keep;
 + (NXVolume *)volumeWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label;
 @end
 
@@ -41,6 +45,14 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 + (NXVolume *)volumeWithSize:(size_t)size type:(NXVolumeType)type label:(NXString *)label {
   hw_block_t *block = hw_block_init_arena(NULL, size / NXVOLUME_BLOCK_SIZE, NXVOLUME_BLOCK_SIZE);
   return [self volumeWithBlock:block type:type label:label];
+}
+
++ (NXVolume *)volumeWithFlash:(size_t)size label:(NXString *)label {
+  NXVolume *volume = [[self alloc] initWithBlock:hw_block_init_flash(size)
+                                            type:NXVolumeTypeLittleFS
+                                           label:label
+                                            keep:YES];
+  return [volume autorelease];
 }
 
 + (NXVolume *)volumeWithImage:(NXString *)path {
@@ -56,11 +68,13 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
   return [self volumeWithBlock:block type:type label:label];
 }
 
-// From JSON: an image, by its path, which is mounted, or a size and a type, which is
-// formatted, in memory, with a label, if there's one
+// From JSON: an image, by its path, which is mounted, a size and a type, which is
+// formatted, in memory, or flash, by its size, which is kept if it's the type, LittleFS
+// if there's none; with a label, if there's one
 - (id)initWithArchive:(NXArchive *)archive {
   NXString *image = [archive decodeObjectOfClass:[NXString class] forKey:@"image"];
   uint64_t size = [archive decodeUnsignedInt64ForKey:@"size"];
+  uint64_t flash = [archive decodeUnsignedInt64ForKey:@"flash"];
   NXString *name = [archive decodeObjectOfClass:[NXString class] forKey:@"type"];
   NXString *label = [archive decodeObjectOfClass:[NXString class] forKey:@"label"];
   NXVolumeType type = NXVolumeTypeNone;
@@ -71,17 +85,29 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
   } else if (name != nil) {
     [archive failWithReason:[NXString stringWithFormat:@"type is %@, not fat or littlefs", name]];
   }
-  BOOL isImage = image != nil && size == 0 && name == nil && label == nil;
-  if (![archive failed] && !isImage && (image != nil || size == 0 || name == nil)) {
-    [archive failWithReason:@"it's an image, or a size and a type"];
+  BOOL isImage = image != nil && size == 0 && flash == 0 && name == nil && label == nil;
+  BOOL isFlash = flash != 0 && image == nil && size == 0;
+  if (![archive failed] && !isImage && !isFlash &&
+      (image != nil || flash != 0 || size == 0 || name == nil)) {
+    [archive failWithReason:@"it's an image, a size and a type, or flash"];
   }
-  if (![archive failed] && size / NXVOLUME_BLOCK_SIZE > SIZE_MAX) {
+  if (![archive failed] && (size / NXVOLUME_BLOCK_SIZE > SIZE_MAX || flash > SIZE_MAX)) {
     [archive failWithReason:[NXString stringWithFormat:@"size is %llu, too large",
-                                                       (unsigned long long)size]];
+                                                       (unsigned long long)(size | flash)]];
   }
   if ([archive failed]) {
     [self release];
     return nil;
+  }
+  if (isFlash) {
+    self = [self initWithBlock:hw_block_init_flash((size_t)flash)
+                          type:name == nil ? NXVolumeTypeLittleFS : type
+                         label:label
+                          keep:YES];
+    if (self == nil) {
+      [archive failWithReason:@"there's no flash for it, or it can't be formatted"];
+    }
+    return self;
   }
 
   // Released with the volume, or if it can't be mounted
@@ -233,12 +259,29 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 // A volume on a block device it owns: mounted, or formatted with a type, or nil, and
 // the device released, if it can't be
 - (id)initWithBlock:(hw_block_t *)block type:(NXVolumeType)type label:(NXString *)label {
+  return [self initWithBlock:block type:type label:label keep:NO];
+}
+
+// Mounted, with no type; formatted, with one; or, to keep it, mounted if it's that
+// type, and formatted if it isn't
+- (id)initWithBlock:(hw_block_t *)block
+               type:(NXVolumeType)type
+              label:(NXString *)label
+               keep:(BOOL)keep {
   self = [super init];
   fs_volume_t *mounted = NULL;
   if (self != nil && block != NULL) {
-    mounted = type == NXVolumeTypeNone
-                  ? fs_volume_init(block)
-                  : fs_volume_format(block, (fs_volume_type_t)type, label_of(label));
+    if (type == NXVolumeTypeNone || keep) {
+      mounted = fs_volume_init(block);
+    }
+    if (mounted != NULL && type != NXVolumeTypeNone &&
+        fs_volume_type(mounted) != (fs_volume_type_t)type) {
+      fs_volume_deinit(mounted);
+      mounted = NULL;
+    }
+    if (mounted == NULL && type != NXVolumeTypeNone) {
+      mounted = fs_volume_format(block, (fs_volume_type_t)type, label_of(label));
+    }
   }
   if (mounted == NULL) {
     hw_block_deinit(block);
