@@ -2,8 +2,9 @@
 // for a duration, and one shorter than a millisecond, until it's stopped, and one
 // replacing it, each read back from the pin, which toggles while it sounds and is low
 // once it's silent; a frequency out of range, or a duration less than zero, refused;
-// and a buzzer on a pin made, and made again once released. Where there's no PWM, as
-// on a Mac, or GPIO, as in a container, there's no buzzer.
+// and a buzzer on a pin made, and made again once released, and the board's own, on a
+// Presto. Where there's no PWM, as on a Mac, or GPIO, as in a container, there's no
+// buzzer, and no default one.
 #include "../../src/Application/NXBuzzer+Private.h"
 #include <Application/Application.h>
 #include <picofuse/hw.h>
@@ -100,10 +101,30 @@ test_main(0) {
   pool = [[NXAutoreleasePool alloc] init];
   test_assert([NXBuzzer buzzerWithPin:BUZZER_PIN] != nil);
   [pool release];
+
+  // The board's own, which sounds, on a Presto, made again once released, but not
+  // twice at once, as its pin's in use; none on other boards
+  pool = [[NXAutoreleasePool alloc] init];
+  NXBuzzer *board = [NXBuzzer default];
+#if defined(DEFAULT_BUZZER)
+  test_assert(board != nil);
+  test_assert([NXBuzzer default] == nil);
+  test_assert([board toneWithFrequency:880 duration:50 * NXMillisecond]);
+  sys_sleep_ms(100);
+#else
+  test_assert(board == nil);
+#endif
+  [pool release];
+#if defined(DEFAULT_BUZZER)
+  pool = [[NXAutoreleasePool alloc] init];
+  test_assert([NXBuzzer default] != nil);
+  [pool release];
+#endif
 #else
   NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
   NXBuzzer *buzzer = [NXBuzzer buzzerWithPin:17];
   sys_printf("[application_009] buzzer=%s\n", buzzer == nil ? "none" : "made");
+  test_assert([NXBuzzer default] == nil);
   [buzzer toneWithFrequency:440 duration:NXMillisecond];
   [pool release];
 #endif
