@@ -25,8 +25,12 @@
                                                         default:@"localhost"],
                                    nil];
 }
-- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+// Before the watchdog's enabled, which a slow connection could outlast
+- (id)init {
   test_stdio_wait();
+  return [super init];
+}
+- (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   test_assert(!reset);
   sys_printf("[TEST] [INIT] %s\n", sys_env_name());
   test_assert(application == [NXApplication sharedApplication]);
