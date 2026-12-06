@@ -28,6 +28,7 @@ __attribute__((constructor)) static void register_devices(void) {
 
 @implementation Controller
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+  test_stdio_wait();
   (void)reset;
   sys_printf("[TEST] [INIT] %s\n", sys_env_name());
   NXFileManager *files = [application fileManager];
@@ -60,7 +61,7 @@ int main(int argc, char *argv[]) {
   (void)[NXFileManager class]; // linked, as picofuse_objc_executable() does
   int status = NXApplicationMain(argc, argv,
                                  NXApplicationFeatureDevices | NXApplicationFeatureFiles |
-                                     NXApplicationFeatureStdioRTT,
+                                     TEST_FEATURE_STDIO,
                                  [Controller class]);
   if (status != 2) {
     sys_printf("[PANIC] status %d, not 2\n", status);

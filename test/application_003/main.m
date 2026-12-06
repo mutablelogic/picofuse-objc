@@ -10,7 +10,7 @@
 
 #define FEATURES                                                                         \
   (NXApplicationFeatureMulticore | NXApplicationFeatureWatchdog |                        \
-   NXApplicationFeatureSignals | NXApplicationFeatureStdioRTT)
+   NXApplicationFeatureSignals | TEST_FEATURE_STDIO)
 
 @interface Controller : NXObject <NXApplicationDelegate>
 @end
@@ -26,6 +26,7 @@
                                    nil];
 }
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+  test_stdio_wait();
   test_assert(!reset);
   sys_printf("[TEST] [INIT] %s\n", sys_env_name());
   test_assert(application == [NXApplication sharedApplication]);

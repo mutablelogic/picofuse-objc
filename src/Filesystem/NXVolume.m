@@ -268,7 +268,7 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
 }
 
 // Mounted, with no type; formatted, with one; or, to keep it, mounted if it's that
-// type, and formatted if it isn't
+// type, and formatted if it isn't, which is logged, as what was there is lost
 - (id)initWithBlock:(hw_block_t *)block
                type:(NXVolumeType)type
               label:(NXString *)label
@@ -281,8 +281,13 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
     }
     if (mounted != NULL && type != NXVolumeTypeNone &&
         fs_volume_type(mounted) != (fs_volume_type_t)type) {
+      NXLog(@"NXVolume: %@ is formatted again, as it's another filesystem",
+            label != nil ? label : @"a volume");
       fs_volume_deinit(mounted);
       mounted = NULL;
+    } else if (mounted == NULL && keep) {
+      NXLog(@"NXVolume: %@ is formatted, as there's no filesystem on it to mount",
+            label != nil ? label : @"a volume");
     }
     if (mounted == NULL && type != NXVolumeTypeNone) {
       mounted = fs_volume_format(block, (fs_volume_type_t)type, label_of(label));

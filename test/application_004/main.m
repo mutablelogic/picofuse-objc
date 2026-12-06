@@ -8,6 +8,7 @@
 
 @implementation Controller
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+  test_stdio_wait();
   if (!reset) {
     sys_printf("[TEST] [INIT] %s\n", sys_env_name());
     for (;;) {
@@ -20,7 +21,7 @@
 
 int main(int argc, char *argv[]) {
   int status = NXApplicationMain(
-      argc, argv, NXApplicationFeatureWatchdog | NXApplicationFeatureStdioRTT, [Controller class]);
+      argc, argv, NXApplicationFeatureWatchdog | TEST_FEATURE_STDIO, [Controller class]);
 
   // Once it has finished, with the status from after the restart
   if (status != 3) {

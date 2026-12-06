@@ -22,6 +22,7 @@ FS_VOLUME_LINK_LITTLEFS();
 }
 
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
+  test_stdio_wait();
   (void)reset;
   sys_printf("[TEST] [INIT] %s\n", sys_env_name());
   NXFileManager *files = [application fileManager];
@@ -46,7 +47,7 @@ FS_VOLUME_LINK_LITTLEFS();
 
 int main(int argc, char *argv[]) {
   int status =
-      NXApplicationMain(argc, argv, NXApplicationFeatureFiles | NXApplicationFeatureStdioRTT,
+      NXApplicationMain(argc, argv, NXApplicationFeatureFiles | TEST_FEATURE_STDIO,
                         [Controller class]);
   if (status != 2) {
     sys_printf("[PANIC] status %d, not 2\n", status);
