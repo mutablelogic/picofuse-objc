@@ -47,11 +47,16 @@ static bool list_file(fs_volume_t *volume, const fs_file_t *file, void *userdata
   return [self volumeWithBlock:block type:type label:label];
 }
 
+// Allocated before its flash is reserved, which another reservation would move
 + (NXVolume *)volumeWithFlash:(size_t)size label:(NXString *)label {
-  NXVolume *volume = [[self alloc] initWithBlock:hw_block_init_flash(size)
-                                            type:NXVolumeTypeLittleFS
-                                           label:label
-                                            keep:YES];
+  NXVolume *volume = [self alloc];
+  if (volume == nil) {
+    return nil;
+  }
+  volume = [volume initWithBlock:hw_block_init_flash(size)
+                            type:NXVolumeTypeLittleFS
+                           label:label
+                            keep:YES];
   return [volume autorelease];
 }
 
