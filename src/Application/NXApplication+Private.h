@@ -23,10 +23,24 @@
 
 @end
 
-// For other frameworks, such as Graphics: adds a function the run loop calls on worker 0
+// For other frameworks, such as Filesystem: adds a function the run loop calls on worker 0
 // each time it polls, after HID, which is after each event it dispatches there, or
 // every 50 ms without one. Adding one twice adds it once. Returns NO if there's no room.
 BOOL NXApplicationAddPoll(void (*poll)(void));
+
+// For other frameworks, such as Graphics, with events of their own on the run loop's
+// queue. While the run loop runs, start is called with its queue, as it starts, or when
+// the handler's added while it runs; poll on every worker each time it polls, after
+// HID; handle with each event HID doesn't own, and returns YES if it was its own; and
+// stop once every worker has finished, after HID stops. Adding one twice adds it once.
+// Returns NO if there's no room.
+typedef struct {
+  void (*start)(sys_event_queue_t *queue);
+  void (*poll)(void);
+  BOOL (*handle)(sys_event_t event);
+  void (*stop)(void);
+} NXApplicationHandler;
+BOOL NXApplicationAddHandler(const NXApplicationHandler *handler);
 
 // For other frameworks, such as Network: the lock the run loop holds while it polls
 // picofuse's hardware, which a framework holds to change hardware which that polls,

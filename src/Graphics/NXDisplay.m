@@ -9,9 +9,6 @@
 #include <pthread.h>
 #endif
 
-// The most displays redrawn on one pass of the run loop: pix redraws one a call
-#define NXDISPLAY_POLLS 8
-
 @interface NXDisplay (Private) <NXEventSourcePrivate>
 - (void)drawBitmap:(pix_bitmap_t *)bitmap;
 - (void)waitForDraw;
@@ -27,15 +24,42 @@ static uintptr_t current_thread(void) {
 #endif
 }
 
-// On worker 0, after the run loop's HID: each display which has changed, is ready, and
-// is attached, so has a draw callback, is drawn. A display which was released while it
-// drew is deallocated here, once pix has finished with it.
-static void poll_displays(void) {
-  NXAutoreleasePool *pool = [[NXAutoreleasePool alloc] init];
-  for (int i = 0; i < NXDISPLAY_POLLS && pix_poll(); i++) {
+// pix's display manager, while the run loop runs: on every worker, each display which
+// has changed, is ready, and is attached, so has a draw callback, has its draw posted,
+// and whichever worker takes it draws it. A display which was released while it drew
+// is deallocated with the event's pool, once pix has finished with it.
+static pix_t *displays = NULL;
+
+static void start_displays(sys_event_queue_t *queue) {
+  displays = pix_init(queue);
+  if (displays == NULL) {
+    sys_panicf("-[NXApplication run] the displays couldn't be started");
   }
-  [pool release];
 }
+
+static void poll_displays(void) {
+  pix_poll(displays);
+}
+
+static BOOL handle_display(sys_event_t event) {
+  if (!pix_event_owned(displays, event)) {
+    return NO;
+  }
+  pix_draw(displays, event);
+  return YES;
+}
+
+static void stop_displays(void) {
+  pix_deinit(displays);
+  displays = NULL;
+}
+
+static const NXApplicationHandler display_handler = {
+    .start = start_displays,
+    .poll = poll_displays,
+    .handle = handle_display,
+    .stop = stop_displays,
+};
 
 // pix's draw callback, while it's attached: pix_display_deinit() waits for it to
 // return, so the display is there until it does
@@ -121,9 +145,9 @@ static void draw_display(pix_display_t *display, pix_bitmap_t *bitmap, void *use
 @implementation NXDisplay (Private)
 
 // The delegate draws what has changed, if it can, with the context for this bitmap,
-// unless it's been detached since pix took its callback. It's retained until the poll
+// unless it's been detached since pix took its callback. It's retained until the event
 // is done, so its delegate can detach and release it, as pix_display_deinit() waits
-// for the poll which is drawing it.
+// for the draw.
 - (void)drawBitmap:(pix_bitmap_t *)bitmap {
   @synchronized(self) {
     if (!_attached) {
@@ -153,7 +177,7 @@ static void draw_display(pix_display_t *display, pix_bitmap_t *bitmap, void *use
 // It's drawn while it's attached, and the application runs
 - (BOOL)attachToHID:(hid_t *)hid {
   (void)hid;
-  if (!NXApplicationAddPoll(poll_displays)) {
+  if (!NXApplicationAddHandler(&display_handler)) {
     return NO;
   }
   @synchronized(self) {
