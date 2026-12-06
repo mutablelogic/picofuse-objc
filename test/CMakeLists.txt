@@ -607,6 +607,13 @@ if(PICO_BOARD STREQUAL "pimoroni_presto")
     target_compile_definitions(application_009 PRIVATE BUZZER_PIN=43)
 endif()
 
+# A framework's poll function, from NXApplicationAddPoll(), only on the main worker,
+# with workers on every core - see application_010/main.m
+objc_test(application_010
+    application_010/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application
+)
+
 # LinuxInput: Linux input events through a named pipe, as NXKeyEvents and NXMoveEvents
 objc_test(devices_001
     devices_001/main.m
