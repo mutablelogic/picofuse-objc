@@ -88,7 +88,8 @@ setup, such as [examples/bricks/presto.json](examples/bricks/presto.json):
   its display, and only the classes it names are linked
 * on a host, `--devices <file>` adds settings, such as a panel's `"vcom"`
 * `"volumes"` are mounted by `[application fileManager]`, with `NXApplicationFeatureFiles`,
-  such as `"data": { "image": "data.img" }`
+  such as `"data": { "image": "data.img" }`, or on a Pico, `"flash": { "flash": 1048576 }`,
+  which keeps its files across resets
 * see [cmake/picofuse_objc_devices.cmake](cmake/picofuse_objc_devices.cmake)
 
 The frameworks themselves are still built for a board with `PICO_BOARD`, below.

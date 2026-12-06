@@ -50,12 +50,14 @@ typedef enum {
  * \endcode
  *
  * In JSON, such as a volume of the devices JSON's "volumes" (see NXFileManager), it's an
- * image, which is mounted, or a size and a type, "fat" or "littlefs", which is formatted,
- * in memory, with a label, if there's one:
+ * image, which is mounted; a size and a type, "fat" or "littlefs", which is formatted, in
+ * memory; or flash, by its size, which keeps what's on it, LittleFS unless there's a
+ * type (see volumeWithFlash:label:); with a label, if there's one:
  *
  * \code
  * { "image": "card.img" }
  * { "size": 65536, "type": "littlefs", "label": "SCRATCH" }
+ * { "flash": 1048576, "label": "FLASH" }
  * \endcode
  *
  * A volume's mounted until it's deallocated, and its files' streams fail once it is. A
@@ -81,6 +83,22 @@ typedef enum {
  */
 + (NXVolume *)volumeWithSize:(size_t)size type:(NXVolumeType)type label:(NXString *)label;
 
+/**
+ * @brief Returns a volume on the Pico's own flash, which keeps what's written across
+ * resets, LittleFS, as it's mounted if it's there, and formatted if it isn't.
+ * @param size Its size in bytes, rounded down to 4 KB, the flash's erases.
+ * @param label Its label, if it's formatted, or nil for none.
+ * @return The volume, or nil if there isn't the room, its flash is in use, it can't be
+ * formatted, or it isn't a Pico.
+ *
+ * It's at the top of the flash, below any other taken before it. The same size, taken
+ * first, is the same flash each time the program starts, and after it's updated, unless
+ * the program grows into it, when there isn't the room. With a different size, it's
+ * different flash, which is formatted. Erases and writes stop the other core while
+ * each runs: an erase takes tens of milliseconds. It needs hw_init(), which
+ * NXApplicationMain calls.
+ */
++ (NXVolume *)volumeWithFlash:(size_t)size label:(NXString *)label;
 /**
  * @brief Returns the volume on a disk image, or a block device, on a host, which is
  * written to as well as read.
