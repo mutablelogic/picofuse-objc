@@ -1,4 +1,4 @@
-# PicoFuse Installation
+# Running the examples on a Mac or Linux
 
 The latest release for Linux or Macintosh systems can be downloaded from the [releases page](https://github.com/mutablelogic/picofuse-objc/releases). It's a `.tar.gz` archive containing the compiled binaries and necessary headers, in a `picofuse` folder. Unpack it in `/opt`, which makes `/opt/picofuse`, with `linux-amd64` or `linux-arm64` in place of `darwin-arm64` on Linux:
 
