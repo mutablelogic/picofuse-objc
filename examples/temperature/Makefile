@@ -12,4 +12,4 @@ all:
 
 .PHONY: clean
 clean:
-	@rm -rf build
+	@rm -rf build $(BUILD_DIR)
