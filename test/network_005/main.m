@@ -7,8 +7,8 @@
 // it's looked up, and attached again, connects once; one closed while it's looked up
 // is sent nothing; and one to a name which isn't there is NotConnected, whose target
 // detaches the resolver from within the resolver's message. Each without the run loop
-// waiting. A Pico's network has no loopback, so there only the arguments, and that the
-// listener listens once the radio's on, are tested.
+// waiting. On a Pico, it's lwIP's loopback interface, once the radio's on, with no
+// network joined.
 #include <Network/Network.h>
 #include <picofuse/hw.h>
 #include <string.h>
@@ -197,9 +197,6 @@
 - (void)applicationDidStart:(NXApplication *)application watchdogReset:(BOOL)reset {
   (void)reset;
   test_assert([listener isAttached]);
-#if defined(SYSTEM_NAME_PICO)
-  [application terminateWithStatus:0];
-#else
   (void)application;
   // The connection to a name has had the resolver attached, for its lookup
   test_assert([client isAttached] && [refused isAttached]);
@@ -227,7 +224,6 @@
 
   // Not there, wherever there's a network or not
   test_assert([application attachEventSource:invalid]);
-#endif
 }
 
 @end
@@ -282,10 +278,8 @@ test_main(0) {
   NXApplication *application = [NXApplication sharedApplication];
   [application setDelegate:test];
   test_assert([application attachEventSource:test->listener]);
-#if !defined(SYSTEM_NAME_PICO)
   test_assert([application attachEventSource:test->client]);
   test_assert([application attachEventSource:test->refused]);
-#endif
   test_assert([application run] == 0);
   [application detachEventSource:test->listener];
   [application detachEventSource:test->refused];
@@ -295,7 +289,6 @@ test_main(0) {
   test_assert(![test->listener isAttached] && ![test->refused isAttached]);
   [application setDelegate:nil];
 
-#if !defined(SYSTEM_NAME_PICO)
   // The client: connected, then what was replied, then closed, last
   test_assert(test->count >= 3);
   test_assert(test->events[0] == NXNetworkEventConnected);
@@ -317,7 +310,6 @@ test_main(0) {
   test_assert(test->restartedConnected == 1);
   test_assert(test->closedEvents == 0);
   test_assert(test->invalidEvent == NXNetworkEventNotConnected);
-#endif
   [test->server release];
   [pool release];
   hw_exit();
