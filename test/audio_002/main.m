@@ -123,7 +123,11 @@ test_main(0) {
   // Started and deallocated at once, before it's mixed: it's waited for until the
   // mixer's let go, so its copy of the sample can go
   for (int i = 0; i < 20; i++) {
-    NXAudioVoice *quick = [[NXAudioVoice alloc] initWithOutput:output sample:data rate:RATE];
+    NXAudioVoice *quick = [[NXAudioVoice alloc] initWithOutput:output
+                                                         sample:data
+                                                           rate:RATE
+                                                           root:0
+                                                      loopStart:NXAudioNoLoop];
     test_assert(quick != nil);
     [quick start];
     sys_sleep_ms((uint32_t)i % 3);
