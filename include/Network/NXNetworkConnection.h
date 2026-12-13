@@ -62,6 +62,7 @@
 @private
   NXString *_host;       ///< The host, or the peer's address
   uint16_t _port;        ///< Its port
+  NXDuration _timeout;   ///< How long connecting may take, or 0 for picofuse's
   id _target;            ///< Retained, or nil
   SEL _selector;         ///< Has an NXNetworkEvent as its argument
   void *_hid;            ///< picofuse's hid_t while it's attached, or NULL
@@ -101,6 +102,21 @@
  * nothing, if the selector isn't a method of the target which takes one object.
  */
 - (BOOL)setTarget:(id)target selector:(SEL)selector;
+
+/**
+ * @brief Returns how long connecting may take, once its host's been looked up, or 0
+ * for picofuse's default, 30 seconds.
+ */
+- (NXDuration)timeout;
+
+/**
+ * @brief Sets how long connecting may take, once its host's been looked up, after
+ * which it's NXNetworkEventNotConnected, or 0 for picofuse's default, 30 seconds;
+ * or returns NO, changing nothing, if it's negative. It's used from the next time
+ * it starts connecting: set it before it's attached. Looking a host up has the
+ * resolver's own limit, 3 seconds. It's rounded up to a millisecond.
+ */
+- (BOOL)setTimeout:(NXDuration)timeout;
 
 /**
  * @brief Returns YES if it's attached.
