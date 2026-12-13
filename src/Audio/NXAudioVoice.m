@@ -98,16 +98,10 @@
   return self;
 }
 
-// Once it's silent, the mixer reads none of its samples, so they can go: until then,
-// it's stopped, and waited for over its release
+// Released over its release, and waited for until the mixer's freed it, so it reads
+// none of its samples from then, and they can go
 - (void)dealloc {
-  if (_voice != NULL) {
-    snd_voice_stop(_voice);
-    while (snd_voice_playing(_voice)) {
-      sys_sleep_ms(1);
-    }
-    snd_voice_deinit(_voice);
-  }
+  snd_voice_deinit_wait(_voice);
   [_data release];
   [_output release];
   [super dealloc];

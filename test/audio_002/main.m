@@ -120,6 +120,16 @@ test_main(0) {
   [loop stop];
   test_assert(stops_within(loop, 100));
 
+  // Started and deallocated at once, before it's mixed: it's waited for until the
+  // mixer's let go, so its copy of the sample can go
+  for (int i = 0; i < 20; i++) {
+    NXAudioVoice *quick = [[NXAudioVoice alloc] initWithOutput:output sample:data rate:RATE];
+    test_assert(quick != nil);
+    [quick start];
+    sys_sleep_ms((uint32_t)i % 3);
+    [quick release];
+  }
+
   // Eight voices at most: four here already, so four more, then none
   NXAudioVoice *more[4];
   for (int i = 0; i < 4; i++) {
