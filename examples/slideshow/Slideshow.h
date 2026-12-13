@@ -11,6 +11,7 @@
   NXFileManager *_files;
   NXVolume *_card;  // the card's volume, kept so another card's can't be at its address
   NXString *_path;  // the JPEG shown, or nil if there isn't one
-  uint64_t _shown;  // when it was
+  uint64_t _shown;  // when it was drawn
+  BOOL _drawn;      // whether it's been drawn since it was chosen
 }
 @end

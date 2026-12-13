@@ -80,6 +80,7 @@
   }
   [_path release];
   _path = [path retain];
+  _drawn = NO; // its time starts once it's drawn
   if (path != nil) {
     NXLog(@"%@", path);
   } else {
@@ -125,7 +126,7 @@
       _path = nil;
       [self step:0];
       [_display setNeedsDisplay]; // even with no JPEGs, as there were before
-    } else if (sys_timestamp_ms() - _shown >= SHOW_MS) {
+    } else if (_drawn && sys_timestamp_ms() - _shown >= SHOW_MS) {
       [self step:1];
     } else if (_path == nil || ![[self photos] containsObject:_path]) {
       [self step:0];
@@ -195,9 +196,13 @@
     [context fillWithColor:[NXColor colorWithHex:@"#202020"]];
   }
 
-  // It's shown for long enough from when it's drawn, however long that took
+  // It's shown for long enough from when it's drawn, however long that took, unless
+  // another's been chosen meanwhile, whose own drawing starts its time
   @synchronized(self) {
-    _shown = sys_timestamp_ms();
+    if (path == _path) {
+      _shown = sys_timestamp_ms();
+      _drawn = YES;
+    }
   }
 }
 
