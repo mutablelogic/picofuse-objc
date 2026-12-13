@@ -3,6 +3,8 @@
 #include "Blinker.h"
 
 int main(int argc, char *argv[]) {
-  return NXApplicationMain(argc, argv, NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB,
+  return NXApplicationMain(argc, argv,
+                           NXApplicationFeatureMulticore | NXApplicationFeatureSignals |
+                               NXApplicationFeatureStdioUSB,
                            [Blinker class]);
 }

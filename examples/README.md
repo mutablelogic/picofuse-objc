@@ -15,6 +15,8 @@ Small programs using the Application framework, and the Devices framework for br
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
 | [userbutton](userbutton) | Prints when the user button is pressed or released | No button | No button | Only boards with a button, such as the Presto and the Pimoroni LiPo |
 
+Each runs a worker on every core, with `NXApplicationFeatureMulticore`, so a timer's firings, input and drawing can be handled at the same time on different cores: an example whose delegate keeps state, such as slideshow, uses `@synchronized` for it.
+
 Where there's no LED, sensor, button or display, the example prints that and quits with status 1. blink's `--interval`, `-i` is how long the LED is on, and off, for, such as `100ms`, which is 250ms by default.
 
 ## Building

@@ -80,6 +80,7 @@
   }
   [_path release];
   _path = [path retain];
+  _drawn = NO; // its time starts once it's drawn
   if (path != nil) {
     NXLog(@"%@", path);
   } else {
@@ -89,42 +90,47 @@
 }
 
 // Moves on, or back, from the JPEG shown, or shows the first if it's gone, as when the
-// card's swapped
+// card's swapped. One at a time, as the timer and input can be on different workers.
 - (void)step:(int)by {
-  NXArray *photos = [self photos];
-  size_t count = [photos count];
-  if (count == 0) {
-    [self show:nil];
-    return;
+  @synchronized(self) {
+    NXArray *photos = [self photos];
+    size_t count = [photos count];
+    if (count == 0) {
+      [self show:nil];
+      return;
+    }
+    size_t index = _path == nil ? NXNotFound : [photos indexOfObject:_path];
+    if (index == NXNotFound) {
+      index = 0;
+    } else {
+      index = (index + (size_t)(by % (int)count + (int)count)) % count;
+    }
+    [self show:[photos objectAtIndex:index]];
   }
-  size_t index = _path == nil ? NXNotFound : [photos indexOfObject:_path];
-  if (index == NXNotFound) {
-    index = 0;
-  } else {
-    index = (index + (size_t)(by % (int)count + (int)count)) % count;
-  }
-  [self show:[photos objectAtIndex:index]];
 }
 
 // Looks at the card, and moves on once a JPEG's been shown for long enough. Another
 // card, even with the same names on it, starts again from its first, with a tone, high
-// as it goes in, and low as it comes out, where the display has a buzzer.
+// as it goes in, and low as it comes out, where the display has a buzzer. One at a
+// time, as a busy run loop can send its firings on two workers at once.
 - (void)tick:(NXTimer *)timer {
   (void)timer;
-  NXVolume *card = [_files volumeNamed:CARD];
-  if (card != _card) {
-    [_buzzer toneWithFrequency:card != nil ? TONE_IN : TONE_OUT
-                      duration:TONE_MS * NXMillisecond];
-    [_card release];
-    _card = [card retain];
-    [_path release];
-    _path = nil;
-    [self step:0];
-    [_display setNeedsDisplay]; // even with no JPEGs, as there were before
-  } else if (sys_timestamp_ms() - _shown >= SHOW_MS) {
-    [self step:1];
-  } else if (_path == nil || ![[self photos] containsObject:_path]) {
-    [self step:0];
+  @synchronized(self) {
+    NXVolume *card = [_files volumeNamed:CARD];
+    if (card != _card) {
+      [_buzzer toneWithFrequency:card != nil ? TONE_IN : TONE_OUT
+                        duration:TONE_MS * NXMillisecond];
+      [_card release];
+      _card = [card retain];
+      [_path release];
+      _path = nil;
+      [self step:0];
+      [_display setNeedsDisplay]; // even with no JPEGs, as there were before
+    } else if (_drawn && sys_timestamp_ms() - _shown >= SHOW_MS) {
+      [self step:1];
+    } else if (_path == nil || ![[self photos] containsObject:_path]) {
+      [self step:0];
+    }
   }
 }
 
@@ -171,21 +177,33 @@
       inContext:(NXGraphicsContext *)context {
   (void)rect;
   NXSize size = [display size];
-  NXStream *stream = _path == nil ? nil : [_files openFileAtPath:_path mode:NXFileModeRead];
+
+  // The path, kept while it's drawn, as the timer or input can move on meanwhile
+  NXString *path;
+  @synchronized(self) {
+    path = [[_path retain] autorelease];
+  }
+  NXStream *stream = path == nil ? nil : [_files openFileAtPath:path mode:NXFileModeRead];
   BOOL drawn = stream != nil && [context drawJPEGFromStream:stream
                                                     inRect:NXMakeRect(0, 0, size.width,
                                                                       size.height)
                                                 background:[NXColor blackColor]];
   [stream close];
   if (!drawn) {
-    if (_path != nil) {
-      NXLog(@"%@ can't be read: it may be progressive, or not a JPEG", _path);
+    if (path != nil) {
+      NXLog(@"%@ can't be read: it may be progressive, or not a JPEG", path);
     }
     [context fillWithColor:[NXColor colorWithHex:@"#202020"]];
   }
 
-  // It's shown for long enough from when it's drawn, however long that took
-  _shown = sys_timestamp_ms();
+  // It's shown for long enough from when it's drawn, however long that took, unless
+  // another's been chosen meanwhile, whose own drawing starts its time
+  @synchronized(self) {
+    if (path == _path) {
+      _shown = sys_timestamp_ms();
+      _drawn = YES;
+    }
+  }
 }
 
 @end
