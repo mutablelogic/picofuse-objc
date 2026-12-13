@@ -1,15 +1,18 @@
 // NXNetworkConnection's timeout: 0, picofuse's default, until it's set, and never
-// negative; then a connection to an address which doesn't answer, with 300 ms, is
-// NotConnected well before picofuse's default 30 seconds. Where there's no route
-// to it, as on a Pico which hasn't joined a network, it can't start, and attaching
-// it fails instead.
+// negative; then a connection to a documentation address, which doesn't answer, with
+// 300 ms, is NotConnected well before picofuse's default 30 seconds. Where there's no
+// route to it, as on a Pico which hasn't joined a network, it can't start, and
+// attaching it fails instead.
 #include <Network/Network.h>
 #include <picofuse/hw.h>
 #include <test/test.h>
 
 #define TIMEOUT (300 * NXMillisecond)
 #define WAIT (5 * NXSecond) // well under picofuse's default
-#define BLACKHOLE @"10.255.255.1"
+// TEST-NET-1 (RFC 5737), for documentation, which no network serves, so it's
+// dropped, not refused, as it usually is: if it's refused, it ends before the
+// timeout, which is then shown but not tested
+#define BLACKHOLE @"192.0.2.1"
 
 @interface Test : NXObject <NXApplicationDelegate> {
 @public
