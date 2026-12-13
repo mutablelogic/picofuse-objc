@@ -1,7 +1,7 @@
-#include "Player.h"
+#include "AudioPlayer.h"
 #include "clip_mp3.h"
 
-@implementation Player
+@implementation AudioPlayer
 
 static const char *names[] = {"stopped", "playing", "paused", "ended", "failed"};
 

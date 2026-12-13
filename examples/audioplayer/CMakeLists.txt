@@ -9,11 +9,11 @@ if(NOT PICOFUSE_SDK)
 endif()
 include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 
-project(player C)
+project(audioplayer C)
 
-picofuse_objc_executable(NAME player
-                         SOURCES main.m Player.m
+picofuse_objc_executable(NAME audioplayer
+                         SOURCES main.m AudioPlayer.m
                          FRAMEWORKS Devices Audio)
 
 # clip.mp3, as _clip_mp3 in clip_mp3.h
-picofuse_objc_embed(player clip.mp3)
+picofuse_objc_embed(audioplayer clip.mp3)

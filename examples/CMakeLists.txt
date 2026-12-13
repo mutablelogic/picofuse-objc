@@ -17,10 +17,11 @@ include("${PICOFUSE_SDK}/cmake/picofuse_objc.cmake")
 
 project(examples C)
 
+add_subdirectory(audioplayer)
+add_subdirectory(audiostreamer)
 add_subdirectory(blink)
 add_subdirectory(bricks)
 add_subdirectory(helloworld)
-add_subdirectory(player)
 add_subdirectory(sensors)
 add_subdirectory(slideshow)
 add_subdirectory(temperature)

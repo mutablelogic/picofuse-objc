@@ -4,10 +4,11 @@ Small programs using the Application framework, and the Devices framework for br
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
+| [audioplayer](audioplayer) | Plays an eight-second MP3 clip built into it, printing the position every second, then quits | Yes, through SDL | Yes, through SDL | A Pimoroni Pico Audio Pack, on GP9–GP11 |
+| [audiostreamer](audiostreamer) | Plays an internet radio station's MP3 stream, FIP by default or an http:// URL given, until it's interrupted | Yes, through SDL | Yes, through SDL | A Pico W with a Pimoroni Pico Audio Pack, joining `WIFI_SSID` with `WIFI_PASSWORD` from the build's environment |
 | [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
 | [bricks](bricks) | A ball breaks bricks on a display until it's interrupted, and the wall's built again once they're gone. Dragging moves the ball, and Escape or closing the window quits | Yes, in a window | Yes, in a window, on the whole screen without a window system, or on a Waveshare e-paper HAT | A Pimoroni Pico Display Pack, Inky Pack or Presto, and a Qw/ST Pad |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |
-| [player](player) | Plays an eight-second MP3 clip built into it, printing the position every second, then quits | Yes, through SDL | Yes, through SDL | A Pimoroni Pico Audio Pack, on GP9–GP11 |
 | [sensors](sensors) | Logs sensors' readings every two seconds: a BME680, or a Multi-Sensor Stick's BME280, LTR559 and LSM6DS3 | No I2C | Yes, on the I2C bus (`host.json`) | A Pimoroni Pico LiPo (`picolipo.json`, `picolipo-stick.json`) |
 | [slideshow](slideshow) | Shows the JPEGs on an SD card, fitted to the display, moving on every eight seconds, or with a tap, a click or the arrow keys. A card can be swapped while it runs, and a Presto beeps as it goes in and out | Yes, in a window, from a FAT image, `sd.img` | Yes, in a window or on the whole screen, from `sd.img` | A Pimoroni Presto, from its SD card slot (`presto.json`) |
 | [temperature](temperature) | Prints the temperature whenever it changes | No sensor | Yes, with a thermal zone or hwmon sensor | Yes, the chip's own sensor, at a 1 second interval |
