@@ -1,12 +1,14 @@
 set(NAME "picofuse-objc-network")
 
-# The Wi-Fi radio, and the networks it finds and joins
+# The Wi-Fi radio, the networks it finds and joins, and connections over them
 add_library(${NAME} STATIC
     NXWirelessNetwork.m
     NXNetworkEvent.m
     NXNetworkInterface.m
     NXNetworkTime.m
     NXNetworkResolver.m
+    NXNetworkConnection.m
+    NXNetworkListener.m
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_include_directories(${NAME} PRIVATE ${PROJECT_SOURCE_DIR}/src/Foundation)

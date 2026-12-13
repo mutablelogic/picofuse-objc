@@ -22,4 +22,11 @@
  */
 - (sys_iostream_t *)takeStream;
 
+/*
+ * Gives a stream made with -init, which has none, its stream, which it owns: one which
+ * comes later, such as a network connection's. Returns NO, changing nothing, if it has
+ * one, or the stream's NULL.
+ */
+- (BOOL)openStream:(sys_iostream_t *)stream;
+
 @end

@@ -346,6 +346,16 @@ static void free_taken_buffer(void *user) {
   NXZoneFree(zone, taken);
 }
 
+- (BOOL)openStream:(sys_iostream_t *)stream {
+  if (_stream != NULL || stream == NULL) {
+    return NO;
+  }
+  _stream = stream;
+  _owned = YES;
+  _peeked = NXStreamEnd;
+  return YES;
+}
+
 - (sys_iostream_t *)takeStream {
   if (_stream == NULL || !_owned || *[self peeked] != NXStreamEnd) {
     return NULL;

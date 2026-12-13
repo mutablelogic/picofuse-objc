@@ -710,6 +710,15 @@ objc_test(network_004
     TESTRUNNER_TIMEOUT 30
 )
 
+# NXNetworkConnection and NXNetworkListener: on a host, over loopback, a connection by
+# name, its events in order, the one accepted, and one refused; on a Pico, which has
+# no loopback, the arguments and a listener
+objc_test(network_005
+    network_005/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 30
+)
+
 # NXVolume and NXFileManager: volumes in memory and, on a host, on a disk image, and the
 # tree - see filesystem_001/main.m
 objc_test(filesystem_001
