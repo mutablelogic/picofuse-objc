@@ -49,7 +49,10 @@ jobs:
               env:
                   BRANCH: ${{ github.head_ref || github.ref_name }}
               run: |
-                  if git ls-remote --exit-code --heads https://github.com/mutablelogic/picofuse "$BRANCH" >/dev/null; then
+                  # ls-remote matches the end of a ref, so feature/foo matches foo: the
+                  # whole ref has to be the branch
+                  if git ls-remote --heads https://github.com/mutablelogic/picofuse "refs/heads/$BRANCH" |
+                      cut -f2 | grep -qxF "refs/heads/$BRANCH"; then
                       ref="$BRANCH"
                   else
                       ref=main
