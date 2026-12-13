@@ -1,7 +1,7 @@
 # Builds all the examples, against an installation of picofuse and picofuse-objc, for the
 # host:
 #
-#   cmake -S examples -B build-examples && cmake --build build-examples
+#   cmake -S examples -B build/host && cmake --build build/host
 #
 # or for a board, with -D DEVICES=pico_w. Each example can be built on its own too.
 # They're built against the installation PICOFUSE_SDK names, or else /opt/picofuse.

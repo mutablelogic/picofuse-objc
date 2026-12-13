@@ -157,15 +157,15 @@ Install picofuse for the board, then this. For example, for a Pico 2 W:
 
 ```sh
 # In picofuse
-make PICO_BOARD=pico2_w BUILD_DIR=build-pico2_w install
+make PICO_BOARD=pico2_w install
 
 # In picofuse-objc
-make PICO_BOARD=pico2_w BUILD_DIR=build-pico2_w install
+make PICO_BOARD=pico2_w install
 ```
 
 * Setting `PICO_BOARD` cross-compiles for that board.
 * To flash and run the tests, connect the board through a debug probe, and use
-  `make PICO_BOARD=pico2_w BUILD_DIR=build-pico2_w test`. This needs `openocd`,
+  `make PICO_BOARD=pico2_w test`. This needs `openocd`,
   and the host installation of picofuse, for `testrunner`.
 * Or over USB, without a probe: configure with
   `-D PICOFUSE_TEST_PICOTOOL=/opt/picofuse/bin/picotool`, and the tests are loaded

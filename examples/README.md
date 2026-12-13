@@ -16,37 +16,37 @@ Where there's no LED, sensor, button or display, the example prints that and qui
 
 ## Building
 
-Each example, and this directory, has a Makefile: `make` builds for the host in `build/`, and `make DEVICES=pico_w` for a board in `build-pico_w/`, or with one of bricks' JSON files, such as `make DEVICES=presto`. `make clean` removes them. Copy an example, such as helloworld, to start a project of your own.
+Each example, and this directory, has a Makefile: `make` builds for the host in `build/host/`, and `make DEVICES=pico_w` for a board in `build/pico_w/`, or with one of bricks' JSON files, such as `make DEVICES=presto`. `make clean` removes them. Copy an example, such as helloworld, to start a project of your own.
 
 Or with CMake, all of them, for the Mac or Linux:
 
 ```sh
-cmake -S /opt/picofuse/examples -B build-examples
-cmake --build build-examples
-build-examples/helloworld/helloworld
+cmake -S /opt/picofuse/examples -B build/host
+cmake --build build/host
+build/host/helloworld/helloworld
 ```
 
-Or just one, with `cmake -S /opt/picofuse/examples/helloworld -B build-helloworld`.
+Or just one, with `cmake -S /opt/picofuse/examples/helloworld -B build/host`.
 
-For a Pico board, add `-D DEVICES=pico_w` or another board, or a JSON file of bricks', such as `-D DEVICES=presto`. That makes `build-examples/helloworld/helloworld.elf`, which can be flashed in one of three ways:
+For a Pico board, add `-D DEVICES=pico_w` or another board, or a JSON file of bricks', such as `-D DEVICES=presto`, in a build folder of its own, such as `-B build/pico_w`. That makes `build/pico_w/helloworld/helloworld.elf`, which can be flashed in one of three ways:
 
 - **Over USB, with picotool:** hold BOOTSEL while plugging the board in, then load the ELF and run it:
 
   ```sh
-  picotool load -x build-examples/helloworld/helloworld.elf
+  picotool load -x build/pico_w/helloworld/helloworld.elf
   ```
 
 - **Over USB, as a UF2 file:** make one with picotool, then copy it to the drive which the board appears as in BOOTSEL mode, such as `RPI-RP2`:
 
   ```sh
-  picotool uf2 convert build-examples/helloworld/helloworld.elf build-examples/helloworld/helloworld.uf2
+  picotool uf2 convert build/pico_w/helloworld/helloworld.elf build/pico_w/helloworld/helloworld.uf2
   ```
 
 - **With a debug probe, with openocd:** the target is `target/rp2040.cfg` for an RP2040 board such as the Pico W, or `target/rp2350.cfg` for an RP2350 board such as the Pico 2:
 
   ```sh
   openocd -f interface/cmsis-dap.cfg -f target/rp2040.cfg -c "adapter speed 5000" \
-    -c "program build-examples/helloworld/helloworld.elf verify reset exit"
+    -c "program build/pico_w/helloworld/helloworld.elf verify reset exit"
   ```
 
 bricks has a JSON file for each display it's built for, with its board, if it isn't for the host, and its settings: `host.json` (a window, or else the whole screen), `presto.json`, `picodisplay114.json`, `picodisplay280.json`, `inkypack.json`, `waveshare750.json` and `waveshare970.json`, and `picolipo-pad.json`, a Pimoroni Pico LiPo with a 1.14" Display Pack and a Qw/ST Pad. Choose one with `-D DEVICES=presto`, which is for the board it names, so it needs no `PICO_BOARD`. Edit a file for your own board or panel, such as the 9.7" HAT's `"vcom"`, in volts from its cable, or `"fast"`, false for partial refreshes in grays.
