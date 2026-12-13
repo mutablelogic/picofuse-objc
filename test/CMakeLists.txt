@@ -719,6 +719,14 @@ objc_test(network_005
     TESTRUNNER_TIMEOUT 30
 )
 
+# NXNetworkConnection's timeout: set, and a connection to an address which doesn't
+# answer ending well before picofuse's default
+objc_test(network_006
+    network_006/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 30
+)
+
 # NXVolume and NXFileManager: volumes in memory and, on a host, on a disk image, and the
 # tree - see filesystem_001/main.m
 objc_test(filesystem_001

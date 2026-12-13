@@ -138,6 +138,24 @@ void NXNetworkDeviceDetach(hid_t *hid) {
   return YES;
 }
 
+- (NXDuration)timeout {
+  NXDuration timeout;
+  @synchronized(self) {
+    timeout = _timeout;
+  }
+  return timeout;
+}
+
+- (BOOL)setTimeout:(NXDuration)timeout {
+  if (timeout < 0) {
+    return NO;
+  }
+  @synchronized(self) {
+    _timeout = timeout;
+  }
+  return YES;
+}
+
 - (BOOL)isAttached {
   BOOL attached;
   @synchronized(self) {
@@ -274,7 +292,7 @@ void NXNetworkDeviceDetach(hid_t *hid) {
       } else if (!_started) {
         net_addr_t addr;
         if (net_addr_parse([_host cStr], &addr)) {
-          _connect = net_connect(net_proto_tcp, &addr, _port, 0);
+          _connect = net_connect(net_proto_tcp, &addr, _port, NXDurationMilliseconds(_timeout));
           started = _connect != 0;
         } else {
           // The resolver's attached too, if it isn't: this is called with the
@@ -392,7 +410,7 @@ void NXNetworkDeviceDetach(hid_t *hid) {
     net_addr_t addr;
     if ([addresses count] > 0 &&
         net_addr_parse([[addresses objectAtIndex:0] cStr], &addr)) {
-      _connect = net_connect(net_proto_tcp, &addr, _port, 0);
+      _connect = net_connect(net_proto_tcp, &addr, _port, NXDurationMilliseconds(_timeout));
     }
     if (_connect == 0) {
       _pending |= PENDING_NOT_CONNECTED;
