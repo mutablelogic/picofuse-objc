@@ -79,8 +79,16 @@
 #endif
     break;
   case NXNetworkEventReadable:
+    // Its start's kept, and the rest read too, as Closed comes once all of it is
     @synchronized(self) {
-      length += [connection readBytes:reply + length length:sizeof(reply) - 1 - length];
+      char scratch[64];
+      size_t n;
+      do {
+        n = length < sizeof(reply) - 1
+                ? [connection readBytes:reply + length length:sizeof(reply) - 1 - length]
+                : [connection readBytes:scratch length:sizeof(scratch)];
+        length += n;
+      } while (n > 0);
     }
     break;
   case NXNetworkEventClosed:
@@ -159,7 +167,8 @@ test_main(0) {
   // Connected, and the server's headers, all of them, before it closed
   if (!test->skipped) {
     test_assert(test->connected && test->closed);
-    test->reply[test->length] = '\0';
+    test->reply[test->length < sizeof(test->reply) ? test->length : sizeof(test->reply) - 1] =
+        '\0';
     test_assert(strncmp(test->reply, "HTTP/1.", 7) == 0);
     char *end = strchr(test->reply, '\r');
     if (end != NULL) {

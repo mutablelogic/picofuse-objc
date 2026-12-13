@@ -736,7 +736,10 @@ objc_test(network_007
 )
 foreach(_var WIFI_SSID WIFI_PASSWORD)
     if(NOT "$ENV{${_var}}" STREQUAL "")
-        target_compile_definitions(network_007 PRIVATE ${_var}="$ENV{${_var}}")
+        # As a C string, with its backslashes and quotes escaped
+        string(REPLACE "\\" "\\\\" _value "$ENV{${_var}}")
+        string(REPLACE "\"" "\\\"" _value "${_value}")
+        target_compile_definitions(network_007 PRIVATE ${_var}="${_value}")
     endif()
 endforeach()
 
