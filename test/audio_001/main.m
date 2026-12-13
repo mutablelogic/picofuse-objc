@@ -67,6 +67,9 @@
         NXStream *stream = [NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len];
         test_assert([player playStream:stream]);
       }
+    } else if (step == 1 && state == NXAudioPlaying) {
+      // Only once it's told it's playing, as the state's read when the message
+      // is sent, and on another core, it may be sent after the timer's fired
       test_assert([[NXTimer timerWithInterval:200 * NXMillisecond
                                       repeats:NO
                                        target:self
