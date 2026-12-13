@@ -4,9 +4,6 @@
 #include "NXStream+Private.h"
 #include <runtime/gcc/runtime.h>
 
-// The streams a player keeps, for what's behind them, until it's done with them
-#define NXAUDIOPLAYER_STREAMS 4
-
 // The run loop's queue, while it runs, which a player's events are posted to, and
 // which handles them: each decodes a little, and does what's been asked
 static sys_event_queue_t *audio_queue = NULL;
@@ -74,11 +71,8 @@ static NXDuration duration_ms(uint32_t ms) {
 
 - (void)dealloc {
   // It waits for an event which is running, and the mixer, which is filling, as the
-  // output's retained, to let go; and closes its streams, so those behind them go
+  // output's retained, to let go; and closes its streams, and what's behind them goes
   snd_player_deinit(_player);
-  for (size_t i = 0; i < NXAUDIOPLAYER_STREAMS; i++) {
-    [_streams[i] release];
-  }
   [_target release];
   [_output release];
   [super dealloc];
@@ -88,34 +82,13 @@ static NXDuration duration_ms(uint32_t ms) {
 // PLAYING
 
 - (BOOL)playStream:(NXStream *)stream {
-  if (stream == nil) {
+  // What's behind it goes with it, when the player closes it, as it does if it can't
+  // play it
+  sys_iostream_t *source = stream == nil ? NULL : [stream takeStream];
+  if (source == NULL) {
     return NO;
   }
-  // A place to keep it, while the player has what's behind it
-  size_t slot = NXAUDIOPLAYER_STREAMS;
-  @synchronized(self) {
-    for (size_t i = 0; i < NXAUDIOPLAYER_STREAMS && slot == NXAUDIOPLAYER_STREAMS; i++) {
-      if (_streams[i] == nil) {
-        slot = i;
-      }
-    }
-    if (slot == NXAUDIOPLAYER_STREAMS) {
-      NXLog(@"-[NXAudioPlayer playStream:] too many streams are still being played");
-      return NO;
-    }
-    sys_iostream_t *source = [stream takeStream];
-    if (source == NULL) {
-      return NO;
-    }
-    _streams[slot] = [stream retain];
-    if (!snd_player_play(_player, source)) {
-      // It's closed the source, so what's behind it can go
-      [_streams[slot] release];
-      _streams[slot] = nil;
-      return NO;
-    }
-  }
-  return YES;
+  return snd_player_play(_player, source) ? YES : NO;
 }
 
 - (void)pause {
@@ -163,7 +136,7 @@ static NXDuration duration_ms(uint32_t ms) {
 - (BOOL)setTarget:(id)target selector:(SEL)selector {
   if (target != nil) {
     const char *types = selector == NULL ? NULL : object_getMethodTypes(target, selector);
-    if (NXMethodArguments(selector) != 1 || types == NULL ||
+    if (types == NULL || NXMethodArguments(selector) != 1 ||
         !NXMethodReturnsScalar(types) || !NXMethodTakesObject(types)) {
       return NO;
     }
@@ -182,26 +155,19 @@ static NXDuration duration_ms(uint32_t ms) {
 
 @implementation NXAudioPlayer (Private)
 
-// On the run loop. Once it's ended or failed, it's closed every stream it was given,
-// so they can go. Then it's sent to the target, outside the lock.
+// On the run loop, in its event, which has a pool: it's sent to the target, outside the
+// lock. The player's kept until the event's done, as a target which releases it would
+// otherwise wait in -dealloc for the event it's in.
 - (void)changed:(const snd_player_state_t *)state {
+  (void)state;
   id target;
   SEL selector;
-  NXStream *done[NXAUDIOPLAYER_STREAMS] = {nil};
   @synchronized(self) {
-    if (state->event == snd_player_ended || state->event == snd_player_failed) {
-      for (size_t i = 0; i < NXAUDIOPLAYER_STREAMS; i++) {
-        done[i] = _streams[i];
-        _streams[i] = nil;
-      }
-    }
     target = [_target retain];
     selector = _selector;
   }
-  for (size_t i = 0; i < NXAUDIOPLAYER_STREAMS; i++) {
-    [done[i] release];
-  }
   if (target != nil) {
+    [[self retain] autorelease];
     void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
     ((void (*)(id, SEL, id))imp)(target, selector, self);
   }

@@ -329,9 +329,45 @@ static int stdin_peeked = NXStreamEnd;
 
 @implementation NXStream (Private)
 
+// What's behind a stream which has been taken, which goes once it's closed
+typedef struct {
+  NXZone *zone;
+  char *buffer;
+} taken_buffer_t;
+
+static void release_taken_string(void *user) {
+  [(NXString *)user release];
+}
+
+static void free_taken_buffer(void *user) {
+  taken_buffer_t *taken = user;
+  NXZone *zone = taken->zone;
+  NXZoneFree(zone, taken->buffer);
+  NXZoneFree(zone, taken);
+}
+
 - (sys_iostream_t *)takeStream {
   if (_stream == NULL || !_owned || *[self peeked] != NXStreamEnd) {
     return NULL;
+  }
+  if (_string != nil) {
+    if (!sys_iostream_set_close_callback(_stream, release_taken_string, _string)) {
+      return NULL;
+    }
+    _string = nil;
+  } else if (_buffer != NULL) {
+    NXZone *zone = [self zone];
+    taken_buffer_t *taken = NXZoneAlloc(zone, sizeof(taken_buffer_t));
+    if (taken == NULL) {
+      return NULL;
+    }
+    taken->zone = zone;
+    taken->buffer = _buffer;
+    if (!sys_iostream_set_close_callback(_stream, free_taken_buffer, taken)) {
+      NXZoneFree(zone, taken);
+      return NULL;
+    }
+    _buffer = NULL;
   }
   sys_iostream_t *stream = _stream;
   _stream = NULL;

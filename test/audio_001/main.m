@@ -1,9 +1,11 @@
 // NXAudioPlayer, through SDLAudio with SDL's dummy driver on a host, or a Pimoroni Pico
 // Audio Pack on a Pico: refused before the application runs, and a second player. While
 // it runs, a second of MP3 from memory is played to its end, each change sent to the
-// target, playing then ended, at its full length, without an underrun; played again,
-// and stopped; and what isn't an MP3 fails. A stream which is closed, or none, isn't
-// played. Where there's no output, as without SDL, there's nothing to test.
+// target, playing then ended, at its full length, without an underrun, though its
+// NXStream's closed once it's given; played again, five times over, and stopped; and
+// what isn't an MP3 fails, and the target releases the player, which goes once the
+// event's done. A stream which is closed, or none, isn't played, nor a target without a
+// selector. Where there's no output, as without SDL, there's nothing to test.
 #include <Audio/Audio.h>
 #include <Devices/Devices.h>
 #include <picofuse/hw.h>
@@ -52,7 +54,10 @@
     duration = [sender duration];
     underruns = [sender underruns];
     step = 1;
-    test_assert([player playStream:[NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len]]);
+    // Each instead of the last, which the player closes, so none is kept
+    for (int i = 0; i < 5; i++) {
+      test_assert([player playStream:[NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len]]);
+    }
     test_assert([[NXTimer timerWithInterval:200 * NXMillisecond
                                     repeats:NO
                                      target:self
@@ -61,6 +66,9 @@
     step = 2;
     test_assert([player playStream:[NXStream streamWithString:@"this isn't an MP3"]]);
   } else if (step == 2 && state == NXAudioFailed) {
+    // Released in its own event
+    [player release];
+    player = nil;
     [[NXApplication sharedApplication] terminateWithStatus:0];
   }
 }
@@ -71,13 +79,17 @@
   test_assert([NXAudioPlayer playerWithOutput:output] == nil); // there's one
   test_assert([player setTarget:self selector:@selector(changed:)]);
   test_assert(![player setTarget:self selector:@selector(applicationDidStart:watchdogReset:)]);
+  test_assert(![player setTarget:self selector:NULL]);
   test_assert([player state] == NXAudioStopped);
   test_assert(![player playStream:nil]);
   NXStream *closed = [NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len];
   [closed close];
   test_assert(![player playStream:closed]);
   test_assert(![player seekTo:0]); // not playing
-  test_assert([player playStream:[NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len]]);
+  // Its bytes are the player's, though it's closed
+  NXStream *stream = [NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len];
+  test_assert([player playStream:stream]);
+  [stream close];
   test_assert([player state] == NXAudioPlaying);
   test_assert([[NXTimer timerWithInterval:TIMEOUT_MS * NXMillisecond
                                   repeats:NO
@@ -132,9 +144,9 @@ test_main(0) {
   test_assert(NXDurationMilliseconds(listener->duration) == 1000);
   test_assert(NXDurationMilliseconds(listener->position) >= 990);
   test_assert(listener->underruns == 0);
+  test_assert(listener->player == nil);
 
-  // The player before its output, which goes once nothing plays through it
-  [listener->player release];
+  // The player's gone, before its output, which goes once nothing plays through it
   [listener release];
   [output release];
   [pool release];

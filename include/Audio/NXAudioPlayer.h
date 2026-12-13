@@ -37,7 +37,6 @@ typedef enum {
   void *_player;          ///< picofuse's snd_player_t
   id _target;             ///< Retained, or nil
   SEL _selector;          ///< Has the player as its one argument
-  NXStream *_streams[4];  ///< Retained while it has what's behind them
 }
 
 /**
@@ -53,8 +52,9 @@ typedef enum {
 
 /**
  * @brief Plays an MP3 from its start, instead of what's playing.
- * @param stream Its bytes, which the player has from here: the stream's closed, and
- * the player closes what it was once it's done with it.
+ * @param stream Its bytes, which the player has from here, with what's behind them,
+ * such as memory: the stream's closed, and the player closes what it was once it's
+ * done with it.
  * @return NO if there's no stream, or it's closed, or it's been read from with -peek,
  * or the application's too busy to start it.
  */
