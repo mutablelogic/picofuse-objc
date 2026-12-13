@@ -727,6 +727,19 @@ objc_test(network_006
     TESTRUNNER_TIMEOUT 30
 )
 
+# A real connection, by name, to Cloudflare's web server, joining Wi-Fi first on a
+# Pico, with WIFI_SSID and WIFI_PASSWORD from the build's environment
+objc_test(network_007
+    network_007/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-network
+    TESTRUNNER_TIMEOUT 60
+)
+foreach(_var WIFI_SSID WIFI_PASSWORD)
+    if(NOT "$ENV{${_var}}" STREQUAL "")
+        target_compile_definitions(network_007 PRIVATE ${_var}="$ENV{${_var}}")
+    endif()
+endforeach()
+
 # NXVolume and NXFileManager: volumes in memory and, on a host, on a disk image, and the
 # tree - see filesystem_001/main.m
 objc_test(filesystem_001
