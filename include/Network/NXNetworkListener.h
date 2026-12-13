@@ -39,12 +39,13 @@
  */
 @interface NXNetworkListener : NXObject <NXEventSource> {
 @private
-  uint16_t _port;  ///< The port
-  id _target;      ///< Retained, or nil
-  SEL _selector;   ///< Has an NXNetworkEvent as its argument
-  void *_hid;      ///< picofuse's hid_t while it's attached, or NULL
-  void *_listener; ///< picofuse's net_listener_t while it's attached, or NULL
-  id _dispatch;    ///< The messages it's sending
+  uint16_t _port;        ///< The port
+  id _target;            ///< Retained, or nil
+  SEL _selector;         ///< Has an NXNetworkEvent as its argument
+  void *_hid;            ///< picofuse's hid_t while it's attached, or NULL
+  void *_listener;       ///< picofuse's net_listener_t while it's attached, or NULL
+  uintptr_t _attachment; ///< Which its connections' events carry
+  id _dispatch;          ///< The messages it's sending
 }
 
 /**

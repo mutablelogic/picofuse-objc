@@ -14,6 +14,13 @@ enum {
   PENDING_CLOSED = 1u << 3,
 };
 
+// Whether its peer's closed it: once it has, and nothing's left to read, Closed is sent
+enum {
+  PEER_OPEN = 0,
+  PEER_CLOSED,
+  PEER_CLOSED_SENT,
+};
+
 // Numbers each stream device's registration, which its events carry, so those
 // from one before, or another connection's which had the same device slot, are
 // ignored
@@ -50,8 +57,33 @@ void NXNetworkDeviceDetach(hid_t *hid) {
 @interface NXNetworkConnection (Source) <NXEventSourcePrivate>
 - (BOOL)watchStream;
 - (void)unwatchStream;
+- (uint32_t)stopConnecting;
+- (void)queueClosedIfRead;
 - (void)sendPending;
-- (void)hostResolved:(NXNetworkEvent *)event;
+- (void)hostResolved:(NXNetworkEvent *)event attempt:(unsigned)attempt;
+@end
+
+// What a lookup's result is sent to, with the attempt it's for, so a result for one
+// which was stopped can't be taken for a later one's
+@interface NXNetworkConnectionLookup : NXObject {
+@public
+  NXNetworkConnection *_connection; ///< Retained
+  unsigned _attempt;
+}
+- (void)resolved:(NXNetworkEvent *)event;
+@end
+
+@implementation NXNetworkConnectionLookup
+
+- (void)dealloc {
+  [_connection release];
+  [super dealloc];
+}
+
+- (void)resolved:(NXNetworkEvent *)event {
+  [_connection hostResolved:event attempt:_attempt];
+}
+
 @end
 
 @implementation NXNetworkConnection
@@ -123,13 +155,34 @@ void NXNetworkDeviceDetach(hid_t *hid) {
 }
 
 // Its stream device goes first, under the lock, so an event being handled
-// doesn't look at a stream which is closed
+// doesn't look at a stream which is closed; and a lookup or connection being made
+// stops, with the events waiting
 - (void)close {
+  uint32_t lookup;
   @synchronized(self) {
     [self unwatchStream];
+    lookup = [self stopConnecting];
+    _pending = 0;
     _ended = YES;
     [super close];
   }
+  if (lookup != 0) {
+    [[NXNetworkResolver sharedResolver] cancelLookup:lookup];
+  }
+}
+
+// Once its peer's closed it, a read which leaves nothing to read has Closed sent next
+- (size_t)readBytes:(void *)bytes length:(size_t)length {
+  size_t count = [super readBytes:bytes length:length];
+  BOOL closed;
+  @synchronized(self) {
+    [self queueClosedIfRead];
+    closed = (_pending & PENDING_CLOSED) != 0;
+  }
+  if (closed) {
+    [self sendPending];
+  }
+  return count;
 }
 
 - (NXString *)description {
@@ -181,6 +234,31 @@ void NXNetworkDeviceDetach(hid_t *hid) {
   }
 }
 
+// A lookup or connection being made stops, under its lock, and it can start again.
+// Returns the lookup, which the caller cancels outside its lock.
+- (uint32_t)stopConnecting {
+  uint32_t lookup = _lookup;
+  if (_connect != 0) {
+    net_connect_cancel(_connect);
+  }
+  if (_connect != 0 || _lookup != 0) {
+    _started = NO;
+  }
+  _connect = 0;
+  _lookup = 0;
+  return lookup;
+}
+
+// Under its lock: once its peer's closed it, and nothing's left to read, which a peek
+// keeps for the next read if there is, Closed's next, and its stream device goes
+- (void)queueClosedIfRead {
+  if (_peer == PEER_CLOSED && [self stream] != NULL && [self peek] == NXStreamEnd) {
+    _peer = PEER_CLOSED_SENT;
+    [self unwatchStream];
+    _pending |= PENDING_CLOSED;
+  }
+}
+
 // The net device, and then: the stream device, if it's connected; or, the first
 // time, the host's lookup, or the connection, if it's an address. It fails, and
 // isn't attached, if it's closed, or can't start.
@@ -205,10 +283,16 @@ void NXNetworkDeviceDetach(hid_t *hid) {
           if (resolver != nil && ![resolver isAttached]) {
             [[NXApplication sharedApplication] attachEventSource:resolver];
           }
-          _lookup = [resolver lookupHost:_host
-                                    IPv6:NO
-                                  target:self
-                                selector:@selector(hostResolved:)];
+          NXNetworkConnectionLookup *lookup =
+              [[[NXNetworkConnectionLookup alloc] init] autorelease];
+          if (lookup != nil) {
+            lookup->_connection = [self retain];
+            lookup->_attempt = ++_attempt;
+            _lookup = [resolver lookupHost:_host
+                                      IPv6:NO
+                                    target:lookup
+                                  selector:@selector(resolved:)];
+          }
           started = _lookup != 0;
         }
         _started = started;
@@ -222,25 +306,20 @@ void NXNetworkDeviceDetach(hid_t *hid) {
   return started;
 }
 
-// A lookup or connection being made stops, and one made's left open, without
-// events
+// A lookup or connection being made stops, to start again if it's attached again, and
+// one made's left open, without events
 - (void)detachFromHID:(hid_t *)hid {
   uint32_t lookup = 0;
   @synchronized(self) {
     if (_hid != NULL) {
       [self unwatchStream];
-      if (_connect != 0) {
-        net_connect_cancel(_connect);
-        _connect = 0;
-      }
-      lookup = _lookup;
-      _lookup = 0;
+      lookup = [self stopConnecting];
       _pending = 0;
       _hid = NULL;
       NXNetworkDeviceDetach(hid);
     }
   }
-  // Outside its lock, as the resolver's taken its own to send a result here
+  // Outside its lock, as for -close
   if (lookup != 0) {
     [[NXNetworkResolver sharedResolver] cancelLookup:lookup];
   }
@@ -263,8 +342,8 @@ void NXNetworkDeviceDetach(hid_t *hid) {
   return owns;
 }
 
-// A connection's made, or not; or its stream can be read, or its peer's closed
-// it, which is the last event, after what's left to read
+// A connection's made, or not; or its stream can be read, which it's sent even once
+// its peer's closed it, so what's left is read, before Closed
 - (void)handleEvent:(hid_event_t *)event {
   @synchronized(self) {
     if (![self ownsEvent:event]) {
@@ -273,9 +352,8 @@ void NXNetworkDeviceDetach(hid_t *hid) {
     if (event->type == hid_event_type_iostream) {
       if (event->data.iostream.events & sys_iostream_event_read) {
         _pending |= PENDING_READABLE;
-        if (sys_iostream_eof([self stream])) {
-          [self unwatchStream];
-          _pending |= PENDING_CLOSED;
+        if (_peer == PEER_OPEN && sys_iostream_eof([self stream])) {
+          _peer = PEER_CLOSED;
         }
       }
     } else {
@@ -283,10 +361,16 @@ void NXNetworkDeviceDetach(hid_t *hid) {
       net_event_connection(event, &connection);
       _connect = 0;
       sys_iostream_t *stream = connection.connected ? net_event_take_stream(event) : NULL;
-      // One closed while it was being made isn't opened
+      // Without its stream device, it couldn't say when it can be read, so it's
+      // closed, as one is which was closed while it was being made
       if (stream != NULL && !_ended && [self openStream:stream]) {
-        [self watchStream];
-        _pending |= PENDING_CONNECTED;
+        stream = NULL;
+        if ([self watchStream]) {
+          _pending |= PENDING_CONNECTED;
+        } else {
+          [super close];
+          _pending |= PENDING_NOT_CONNECTED;
+        }
       } else {
         sys_iostream_close(stream);
         _pending |= PENDING_NOT_CONNECTED;
@@ -296,10 +380,11 @@ void NXNetworkDeviceDetach(hid_t *hid) {
   [self sendPending];
 }
 
-// The host's lookup, sent by the resolver: it connects to its first address
-- (void)hostResolved:(NXNetworkEvent *)event {
+// The host's lookup, sent by the resolver: it connects to its first address. A
+// result for an attempt which was stopped is ignored.
+- (void)hostResolved:(NXNetworkEvent *)event attempt:(unsigned)attempt {
   @synchronized(self) {
-    if (_hid == NULL || _lookup == 0) {
+    if (_hid == NULL || _lookup == 0 || attempt != _attempt) {
       return;
     }
     _lookup = 0;
@@ -323,11 +408,15 @@ void NXNetworkDeviceDetach(hid_t *hid) {
   id previous = nil;
   BOOL sending = NO;
   BOOL done = NO;
+  BOOL readable = NO; // a Readable was just sent, after which Closed may be next
   while (!done) {
     NXNetworkEventType type = NXNetworkEventClosed;
     id target = nil;
     SEL selector = NULL;
     @synchronized(self) {
+      if (readable) {
+        [self queueClosedIfRead];
+      }
       if (_hid == NULL || _target == nil) {
         _pending = 0;
       }
@@ -371,6 +460,7 @@ void NXNetworkDeviceDetach(hid_t *hid) {
       }
       [target release];
     }
+    readable = target != nil && type == NXNetworkEventReadable;
   }
   if (sending) {
     [_dispatch leave:previous];

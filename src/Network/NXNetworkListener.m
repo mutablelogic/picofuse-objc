@@ -8,6 +8,10 @@
 @interface NXNetworkListener (Private) <NXEventSourcePrivate>
 @end
 
+// Numbers each attachment, which its connections' events carry, as picofuse reuses a
+// listener's slot: one queued for a listener before it with the same address is ignored
+static uintptr_t attachments = 0;
+
 @implementation NXNetworkListener
 
 + (NXNetworkListener *)listenerOnPort:(uint16_t)port {
@@ -79,7 +83,11 @@
       attached = YES;
     } else if (NXNetworkDeviceAttach(hid)) {
       net_addr_t any = net_addr_v4_any();
-      _listener = net_listener_init(net_proto_tcp, &any, _port, NULL, NULL);
+      @synchronized([NXNetworkListener class]) {
+        _attachment = ++attachments;
+      }
+      _listener =
+          net_listener_init(net_proto_tcp, &any, _port, NULL, (void *)_attachment);
       if (_listener != NULL) {
         _hid = hid;
         attached = YES;
@@ -109,7 +117,7 @@
   @synchronized(self) {
     net_accept_t accept;
     owns = _listener != NULL && net_event_accept(event, &accept) &&
-           accept.listener == _listener;
+           accept.listener == _listener && accept.userdata == (void *)_attachment;
   }
   return owns;
 }

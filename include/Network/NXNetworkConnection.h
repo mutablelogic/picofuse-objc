@@ -7,22 +7,23 @@
 #include <Foundation/Foundation.h>
 
 /**
- * @brief A TCP connection, as a stream, and an event source of the application,
- * which sends a target what happens to it.
+ * @brief A TCP connection, as a stream, and an event source of the application, which
+ * sends a target what happens to it.
  * @ingroup Network
  *
- * One to a host is made once it's attached, and nothing waits: its host's
- * looked up with the NXNetworkResolver, which is attached too if it isn't,
- * unless it's an address, and then it connects. Its target's sent an
- * NXNetworkEventConnected, or an NXNetworkEventNotConnected; then an
- * NXNetworkEventReadable each time there's something to read, and an
- * NXNetworkEventClosed once its peer's closed it and everything's been read. An
- * NXNetworkListener makes them too, connected already.
+ * One to a host is made once it's attached, and nothing waits: its host's looked up
+ * with the NXNetworkResolver, which is attached too if it isn't, unless it's an
+ * address, and then it connects. Its target's sent an NXNetworkEventConnected, or an
+ * NXNetworkEventNotConnected; then an NXNetworkEventReadable each time there's
+ * something to read, and an NXNetworkEventClosed once its peer's closed it and
+ * everything's been read: if a target leaves something unread, Closed is sent once it
+ * reads the rest, after its message if it's read from one, or else before the read
+ * returns. An NXNetworkListener makes them too, connected already.
  *
  * \code
- * NXNetworkConnection *connection = [NXNetworkConnection
- * connectionToHost:@"example.com" port:80]; [connection setTarget:self
- * selector:@selector(changed:)];
+ * NXNetworkConnection *connection = [NXNetworkConnection connectionToHost:@"example.com"
+ *                                                                    port:80];
+ * [connection setTarget:self selector:@selector(changed:)];
  * [[NXApplication sharedApplication] attachEventSource:connection];
  *
  * - (void)changed:(NXNetworkEvent *)event {
@@ -41,20 +42,19 @@
  * }
  * \endcode
  *
- * Its messages are sent on any of the run loop's workers, one at a time, in
- * order, while it's attached: once -[NXApplication detachEventSource:] returns,
- * none is being sent, unless it was called from one. Detaching it stops a
- * connection being made, and leaves one made open, to read and write without
- * events, until it's closed. Reading and writing don't wait, unless the peer's
- * slow to take what's written.
+ * Its messages are sent on any of the run loop's workers, one at a time, in order,
+ * while it's attached: once -[NXApplication detachEventSource:] returns, none is being
+ * sent, unless it was called from one. Detaching it stops a connection being made,
+ * which starts again if it's attached again, and leaves one made open, to read and
+ * write without events, until it's closed. Closing it stops one being made too.
+ * Reading and writing don't wait, unless the peer's slow to take what's written.
  *
- * -[NXApplication attachEventSource:] returns NO if it can't start: if it's
- * closed, or the resolver can't take another lookup, or, on a Pico, the radio's
- * off, as it is until +[NXNetworkInterface defaultInterface] turns it on.
- * Attached before the application runs, it's detached then instead.
+ * -[NXApplication attachEventSource:] returns NO if it can't start: if it's closed, or
+ * the resolver can't take another lookup, or, on a Pico, the radio's off, as it is
+ * until +[NXNetworkInterface defaultInterface] turns it on. Attached before the
+ * application runs, it's detached then instead.
  *
- * A connection's for one thread at a time. Don't attach an NXStreamSource for
- * it.
+ * A connection's for one thread at a time. Don't attach an NXStreamSource for it.
  *
  * \headerfile NXNetworkConnection.h Network/Network.h
  */
@@ -70,6 +70,8 @@
   uint32_t _lookup;      ///< Its host's lookup, or 0
   uint32_t _connect;     ///< picofuse's connection being made, or 0
   BOOL _started;         ///< Whether it's started connecting, or was accepted
+  unsigned _attempt;     ///< Numbers each lookup, so a stopped one's result is ignored
+  int _peer;             ///< Whether its peer's closed it, and Closed's been sent
   BOOL _ended;           ///< Whether it's closed, or its peer has
   unsigned _pending;     ///< The events to send
   BOOL _sending;         ///< Whether a thread's sending them
