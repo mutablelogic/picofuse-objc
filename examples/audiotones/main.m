@@ -1,6 +1,7 @@
-// Plays a scale, up and down, on each of four waves in turn, sine, triangle, square and
-// saw, plucked, and moving from left to right as it rises, until it's interrupted with
-// Ctrl-C. It prints each wave as it starts.
+// Plays a chord progression, C, G, A minor and F, over and over, on five voices at
+// once, until it's interrupted with Ctrl-C: a triangle for the bass, three squares for
+// the chord, spread from left to right, and a plucked sine playing an arpeggio over
+// them. It prints each chord as it starts.
 //
 // It plays through the sound output, "audio", in the JSON file here which DEVICES names
 // in CMake, or make: the default sound output on a Mac or Linux (host.json, the

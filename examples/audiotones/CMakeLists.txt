@@ -1,4 +1,4 @@
-# Plays scales on waves through the sound output in the JSON file DEVICES names:
+# Plays a chord progression on five voices through the sound output in the JSON file DEVICES names:
 # host.json, or picolipo.json or picolipo2xl.json for a Pimoroni Pico Audio Pack. Built
 # as examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)

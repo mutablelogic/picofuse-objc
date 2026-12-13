@@ -1,63 +1,105 @@
 #include "AudioTones.h"
 #include <math.h>
 
-// How long each note is
-#define AUDIOTONES_NOTE (250 * NXMillisecond)
+// An eighth: each chord lasts eight of them, two seconds
+#define AUDIOTONES_EIGHTH (250 * NXMillisecond)
+#define AUDIOTONES_BAR 8
 
-// The scale, C major from middle C, in semitones, up and then down again
-static const int steps[] = {0, 2, 4, 5, 7, 9, 11, 12, 11, 9, 7, 5, 4, 2};
-#define AUDIOTONES_STEPS (sizeof(steps) / sizeof(steps[0]))
+// The progression, C, G, A minor and F, over and over: each chord's name, its bass, and
+// its notes, as MIDI note numbers, where 60 is middle C
+static const struct {
+  const char *name;
+  int bass;
+  int notes[AUDIOTONES_CHORD];
+} chords[] = {
+    {"C", 36, {60, 64, 67}},
+    {"G", 43, {59, 62, 67}},
+    {"Am", 45, {60, 64, 69}},
+    {"F", 41, {60, 65, 69}},
+};
+#define AUDIOTONES_CHORDS (sizeof(chords) / sizeof(chords[0]))
 
-static const NXAudioWave waves[AUDIOTONES_WAVES] = {NXAudioWaveSine, NXAudioWaveTriangle,
-                                                    NXAudioWaveSquare, NXAudioWaveSaw};
-static const char *names[AUDIOTONES_WAVES] = {"sine", "triangle", "square", "saw"};
+// The arpeggio, up and back down a chord an octave higher: its notes, by index, and 3
+// is the first, another octave up
+static const int pattern[AUDIOTONES_BAR] = {0, 1, 2, 3, 2, 1, 0, 1};
+
+// A MIDI note's frequency
+static float frequency(int note) {
+  return 440.0f * powf(2.0f, (float)(note - 69) / 12.0f);
+}
 
 @implementation AudioTones
 
-// The next note, on the next wave once the scale's done: it's the voice's frequency,
-// and where it is, from left to right as it rises, and its attack starts again
+// The next eighth: at the start of a bar, the next chord, its bass and its notes, and
+// on every eighth, the arpeggio's next note
 - (void)tick:(NXTimer *)timer {
   (void)timer;
-  unsigned step = _note % AUDIOTONES_STEPS;
-  unsigned wave = (_note / AUDIOTONES_STEPS) % AUDIOTONES_WAVES;
-  _note++;
-  if (step == 0) {
-    NXLog(@"%s", names[wave]);
+  unsigned eighth = _tick % AUDIOTONES_BAR;
+  unsigned chord = (_tick / AUDIOTONES_BAR) % AUDIOTONES_CHORDS;
+  _tick++;
+  if (eighth == 0) {
+    NXLog(@"%s", chords[chord].name);
+    [_bass setFrequency:frequency(chords[chord].bass)];
+    [_bass start];
+    for (int i = 0; i < AUDIOTONES_CHORD; i++) {
+      [_chord[i] setFrequency:frequency(chords[chord].notes[i])];
+      [_chord[i] start];
+    }
   }
-  NXAudioVoice *voice = _voices[wave];
-  [voice setFrequency:261.63f * powf(2.0f, (float)steps[step] / 12.0f)];
-  [voice setPan:(float)steps[step] / 6.0f - 1.0f];
-  [voice start];
+  int index = pattern[eighth];
+  int note = index == AUDIOTONES_CHORD ? chords[chord].notes[0] + 24
+                                       : chords[chord].notes[index] + 12;
+  [_arpeggio setFrequency:frequency(note)];
+  [_arpeggio setPan:(float)index / AUDIOTONES_CHORD * 1.2f - 0.6f];
+  [_arpeggio start];
+}
+
+// A voice of a wave at a gain, with an envelope, or nil
+- (NXAudioVoice *)voiceWithWave:(NXAudioWave)wave
+                           gain:(float)gain
+                       envelope:(NXAudioEnvelope)envelope {
+  NXAudioVoice *voice = [[NXAudioVoice alloc] initWithOutput:_output
+                                                        wave:wave
+                                                   frequency:frequency(60)];
+  [voice setGain:gain];
+  [voice setEnvelope:&envelope];
+  return voice;
 }
 
 - (void)applicationDidStart:(NXApplication *)application {
-  // The sound output the devices JSON describes, and a voice on it for each wave, quieter
-  // for the brighter ones, plucked: quick to sound, then dying away to nothing
+  // The sound output the devices JSON describes, and the voices on it: the bass and the
+  // chord swell and hold for the bar, and the arpeggio's plucked, dying away to nothing
   _output = [[[application deviceManager] audio] retain];
-  NXAudioEnvelope pluck = {5 * NXMillisecond, 400 * NXMillisecond, 0, 100 * NXMillisecond};
-  for (int i = 0; i < AUDIOTONES_WAVES; i++) {
-    _voices[i] = [[NXAudioVoice alloc] initWithOutput:_output wave:waves[i] frequency:261.63f];
-    if (_voices[i] == nil) {
-      NXLog(@"No sound output");
-      [application terminateWithStatus:1];
-      return;
-    }
-    [_voices[i] setGain:waves[i] == NXAudioWaveSquare || waves[i] == NXAudioWaveSaw ? 0.3f
-                                                                                    : 0.6f];
-    [_voices[i] setEnvelope:&pluck];
+  NXAudioEnvelope swell = {80 * NXMillisecond, 400 * NXMillisecond, 0.7f, 300 * NXMillisecond};
+  NXAudioEnvelope pluck = {5 * NXMillisecond, 350 * NXMillisecond, 0, 100 * NXMillisecond};
+  _bass = [self voiceWithWave:NXAudioWaveTriangle gain:0.6f envelope:swell];
+  for (int i = 0; i < AUDIOTONES_CHORD; i++) {
+    _chord[i] = [self voiceWithWave:NXAudioWaveSquare gain:0.12f envelope:swell];
+    [_chord[i] setDuty:0.3f];
+    [_chord[i] setPan:(float)(i - 1) * 0.7f];
   }
-  [[NXTimer timerWithInterval:AUDIOTONES_NOTE repeats:YES target:self selector:@selector(tick:)]
-      schedule];
+  _arpeggio = [self voiceWithWave:NXAudioWaveSine gain:0.4f envelope:pluck];
+  if (_bass == nil || _chord[0] == nil || _chord[1] == nil || _chord[2] == nil ||
+      _arpeggio == nil) {
+    NXLog(@"No sound output");
+    [application terminateWithStatus:1];
+    return;
+  }
+  [[NXTimer timerWithInterval:AUDIOTONES_EIGHTH
+                      repeats:YES
+                       target:self
+                     selector:@selector(tick:)] schedule];
 }
 
 // The voices before their output, which goes once nothing plays through it
 - (void)applicationWillTerminate:(NXApplication *)application signal:(int)signal {
   (void)application;
   (void)signal;
-  for (int i = 0; i < AUDIOTONES_WAVES; i++) {
-    [_voices[i] release];
-    _voices[i] = nil;
+  [_arpeggio release];
+  for (int i = 0; i < AUDIOTONES_CHORD; i++) {
+    [_chord[i] release];
   }
+  [_bass release];
   [_output release];
   _output = nil;
 }
