@@ -25,6 +25,7 @@ set(PICOFUSE_PREFIX "${_picofuse_objc_prefix}" CACHE PATH
 # The board to build for, which DEVICES says, or else the host is built for, found
 # once, at the top, as a build of several programs includes this in each
 include("${CMAKE_CURRENT_LIST_DIR}/picofuse_objc_devices.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/picofuse_objc_embed.cmake")
 if(NOT _picofuse_objc_board_found)
     set(_picofuse_objc_board_found TRUE)
     picofuse_objc_devices_board(PICO_BOARD)

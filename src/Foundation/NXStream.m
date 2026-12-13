@@ -329,6 +329,16 @@ static int stdin_peeked = NXStreamEnd;
 
 @implementation NXStream (Private)
 
+- (sys_iostream_t *)takeStream {
+  if (_stream == NULL || !_owned || *[self peeked] != NXStreamEnd) {
+    return NULL;
+  }
+  sys_iostream_t *stream = _stream;
+  _stream = NULL;
+  _owned = NO;
+  return stream;
+}
+
 - (sys_iostream_t *)stream {
   return _stream;
 }

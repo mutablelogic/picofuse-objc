@@ -60,6 +60,7 @@ pkg_check_modules(PICOFUSE_PIX REQUIRED IMPORTED_TARGET picofuse-pix)
 pkg_check_modules(PICOFUSE_DEV REQUIRED IMPORTED_TARGET picofuse-dev)
 pkg_check_modules(PICOFUSE_NET REQUIRED IMPORTED_TARGET picofuse-net)
 pkg_check_modules(PICOFUSE_FS REQUIRED IMPORTED_TARGET picofuse-fs)
+pkg_check_modules(PICOFUSE_SND REQUIRED IMPORTED_TARGET picofuse-snd)
 
 # Link Pico programs with the Arm GNU toolchain, as picofuse is compiled against
 # its C library and its linker flags are for GNU ld. LLVM only compiles.
@@ -92,13 +93,15 @@ endif()
 # The devices a program's built for, described in JSON, for the examples, which are
 # built for PICO_BOARD
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_embed.cmake)
 
 # Install rules
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/install.cmake)
 
 # What a program outside this tree builds with: see examples/helloworld
 install(FILES ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc.cmake
-              ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake DESTINATION cmake)
+              ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_devices.cmake
+              ${CMAKE_CURRENT_LIST_DIR}/cmake/picofuse_objc_embed.cmake DESTINATION cmake)
 
 # The examples' sources, built from the installation with examples/CMakeLists.txt
 install(DIRECTORY ${CMAKE_CURRENT_LIST_DIR}/examples/ DESTINATION examples
@@ -121,6 +124,9 @@ add_subdirectory(src/Application)
 
 # Graphics
 add_subdirectory(src/Graphics)
+
+# Audio
+add_subdirectory(src/Audio)
 
 # Devices
 add_subdirectory(src/Devices)
