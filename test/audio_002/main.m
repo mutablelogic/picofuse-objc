@@ -135,7 +135,7 @@ test_main(0) {
   NXAudioEnvelope slow = {0, 0, 1, 300 * NXMillisecond};
   test_assert([more[0] setEnvelope:&slow]);
   [more[0] start];
-  sys_sleep_ms(20);
+  sys_sleep_ms(300); // sounding, as SDL's dummy driver can take a while to mix a block
   uint64_t start = sys_timestamp_ms();
   [more[0] release];
   uint64_t waited = sys_timestamp_ms() - start;
