@@ -30,10 +30,9 @@ static float frequency(int note) {
 
 @implementation AudioTones
 
-// The next eighth: at the start of a bar, the next chord, its bass and its notes, and
-// on every eighth, the arpeggio's next note
-- (void)tick:(NXTimer *)timer {
-  (void)timer;
+// The next eighth's notes: at the start of a bar, the next chord, its bass and its
+// notes, and on every eighth, the arpeggio's next note
+- (void)play {
   unsigned eighth = _tick % AUDIOTONES_BAR;
   unsigned chord = (_tick / AUDIOTONES_BAR) % AUDIOTONES_CHORDS;
   _tick++;
@@ -52,6 +51,15 @@ static float frequency(int note) {
   [_arpeggio setFrequency:frequency(note)];
   [_arpeggio setPan:(float)index / AUDIOTONES_CHORD * 1.2f - 0.6f];
   [_arpeggio start];
+}
+
+// The next eighth, one at a time, as a busy run loop can send a timer's firings on two
+// workers at once
+- (void)tick:(NXTimer *)timer {
+  (void)timer;
+  @synchronized(self) {
+    [self play];
+  }
 }
 
 // A voice of a wave at a gain, with an envelope, or nil
