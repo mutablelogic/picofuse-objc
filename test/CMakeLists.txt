@@ -607,6 +607,15 @@ objc_test(audio_001
     TESTRUNNER_TIMEOUT 60
 )
 
+# NXAudioVoice: waves and samples, their settings, eight at most, and a voice
+# deallocated while it releases - see audio_002/main.m
+objc_test(audio_002
+    audio_002/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-audio
+              picofuse-objc-devices
+    TESTRUNNER_TIMEOUT 30
+)
+
 # NXBuzzer: tones on a Presto's piezo, or GP2 on a Pico - see application_009/main.m
 objc_test(application_009
     application_009/main.m

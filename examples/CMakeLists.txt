@@ -19,6 +19,7 @@ project(examples C)
 
 add_subdirectory(audioplayer)
 add_subdirectory(audiostreamer)
+add_subdirectory(audiotones)
 add_subdirectory(blink)
 add_subdirectory(bricks)
 add_subdirectory(helloworld)
