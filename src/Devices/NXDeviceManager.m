@@ -12,6 +12,7 @@
 // The keys of the description
 #define CLASS_KEY @"@class"
 #define DISPLAY_KEY @"display"
+#define AUDIO_KEY @"audio"
 #define BOARD_KEY @"board"
 #define VOLUMES_KEY @"volumes" // the Filesystem framework's, which NXFileManager mounts
 
@@ -196,6 +197,13 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
                     retain];
   }
 
+  // The sound output, or the first which can be had
+  id audio = [_devices objectForKey:AUDIO_KEY];
+  if (audio != nil) {
+    _audio = [make_first_device(AUDIO_KEY, audio, (objc_protocol_t *)@protocol(NXAudioDevice),
+                                "a sound output") retain];
+  }
+
   // Every other device, which sends input, attached to the application, which reads
   // it once it runs, with a mouse's pointer kept within the display
   _inputs = [[NXArray alloc] init];
@@ -203,7 +211,8 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
   NXApplication *application = [NXApplication sharedApplication];
   for (NXString *key in [_devices allKeys]) {
     id description = [_devices objectForKey:key];
-    if ([key isEqual:DISPLAY_KEY] || [key isEqual:BOARD_KEY] || [key isEqual:VOLUMES_KEY]) {
+    if ([key isEqual:DISPLAY_KEY] || [key isEqual:AUDIO_KEY] || [key isEqual:BOARD_KEY] ||
+        [key isEqual:VOLUMES_KEY]) {
       continue;
     }
     id<NXInputDevice> input =
@@ -233,6 +242,7 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
   [_named release];
   [_inputs release];
   [_display release];
+  [_audio release];
   [_devices release];
   [super dealloc];
 }
@@ -267,6 +277,10 @@ void NXDeviceManagerRegister(const char *name, const char *json) {
 
 - (NXDisplay *)display {
   return _display;
+}
+
+- (NXAudioOutput *)audio {
+  return _audio;
 }
 
 - (id<NXSensorDevice>)sensorNamed:(NXString *)name {

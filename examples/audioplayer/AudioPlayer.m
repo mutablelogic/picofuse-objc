@@ -21,11 +21,8 @@ static const char *names[] = {"stopped", "playing", "paused", "ended", "failed"}
 }
 
 - (void)applicationDidStart:(NXApplication *)application {
-#if defined(SYSTEM_NAME_PICO)
-  _output = [[PimoroniAudioPack audioPack] retain];
-#else
-  _output = [[SDLAudio audio] retain];
-#endif
+  // The sound output the devices JSON describes
+  _output = [[[application deviceManager] audio] retain];
   _player = [[NXAudioPlayer alloc] initWithOutput:_output];
   if (_player == nil) {
     NXLog(@"No sound output");

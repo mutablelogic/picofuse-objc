@@ -1,5 +1,6 @@
-# Plays an MP3 through a Pimoroni Pico Audio Pack on a Pico, or the default sound output
-# on a Mac or Linux. Built as examples/helloworld is.
+# Plays an MP3 through the sound output in the JSON file DEVICES names: host.json, or
+# picolipo.json or picolipo2xl.json for a Pimoroni Pico Audio Pack. Built as
+# examples/helloworld is.
 cmake_minimum_required(VERSION 3.20)
 
 # PICOFUSE_SDK path or else /opt/picofuse

@@ -1,4 +1,5 @@
 #include "../Audio/NXAudioOutput+Private.h"
+#include "NXDisplayDevice+Private.h"
 #include <Devices/PimoroniAudioPack.h>
 #include <picofuse/hw.h>
 
@@ -36,6 +37,32 @@
     hw_gpio_deinit(lrclk);
   }
   return output;
+}
+
+///////////////////////////////////////////////////////////////////////////////
+// AUDIO DEVICE
+
+// Its settings are rate, 44100 without it, and channels, 1 or 2, 2 without it
+- (id)initWithArchive:(NXArchive *)archive {
+  uint32_t rate = NXDisplaySetting(archive, @"rate", 44100, 192000);
+  uint8_t channels = (uint8_t)NXDisplaySetting(archive, @"channels", 2, 2);
+  if (![archive failed] && (rate == 0 || channels == 0)) {
+    [archive failWithReason:rate == 0 ? @"rate is 0" : @"channels is 0, not 1 or 2"];
+  }
+  if ([archive failed]) {
+    [self release];
+    return nil;
+  }
+  return [self initWithRate:rate channels:channels];
+}
+
+- (BOOL)encodeWithArchive:(NXArchive *)archive {
+  return [archive encodeUnsignedInt32:[self rate] forKey:@"rate"] &&
+         [archive encodeUnsignedInt32:[self channels] forKey:@"channels"];
+}
+
++ (NXString *)deviceHint {
+  return @"Is this a Pico, with a Pimoroni Pico Audio Pack, and are GP9 to GP11 free?";
 }
 
 @end

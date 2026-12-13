@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Audio/NXAudioOutput.h>
+#include <Devices/NXDeviceManager.h>
 
 /**
  * @brief The default sound output on a Mac or Linux, through SDL.
@@ -15,7 +16,7 @@
  *
  * \headerfile SDLAudio.h Devices/Devices.h
  */
-@interface SDLAudio : NXAudioOutput
+@interface SDLAudio : NXAudioOutput <NXAudioDevice>
 
 /**
  * @brief Returns the output at 44.1 kHz, stereo, or nil if there's none.
