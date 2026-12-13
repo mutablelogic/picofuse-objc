@@ -1,0 +1,4 @@
+{
+  "board": "pimoroni_picolipo_16mb",
+  "audio": { "@class": "PimoroniAudioPack" }
+}

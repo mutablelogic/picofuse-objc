@@ -4,6 +4,7 @@ set(NAME "picofuse-objc-audio")
 add_library(${NAME} STATIC
     NXAudioOutput.m
     NXAudioPlayer.m
+    NXAudioVoice.m
 )
 target_include_directories(${NAME} PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_include_directories(${NAME} PRIVATE ${PROJECT_SOURCE_DIR}/src/Foundation)

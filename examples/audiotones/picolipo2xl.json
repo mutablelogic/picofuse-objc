@@ -1,0 +1,4 @@
+{
+  "board": "pimoroni_pico_lipo2xl_w",
+  "audio": { "@class": "PimoroniAudioPack" }
+}

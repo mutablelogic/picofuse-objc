@@ -27,6 +27,8 @@ provided frameworks. See the [examples](examples) for how to get started:
   displays and drawing
 * [Devices framework](https://mutablelogic.github.io/picofuse-objc/group__Devices.html):
   a class for each device, such as `SDLWindow`, `PimoroniPresto` or `LinuxInput`
+* [Audio framework](https://mutablelogic.github.io/picofuse-objc/group__Audio.html):
+  sound outputs, an MP3 player, and voices for waves and samples
 * [Network framework](https://mutablelogic.github.io/picofuse-objc/group__Network.html):
   the Wi-Fi radio, scanning, joining networks, an access point on a Pico, host
   name lookups, and the time from an NTP server
@@ -53,17 +55,17 @@ same place, so that the two make up one installation. That's `/opt/picofuse`,
 unless you set `PREFIX` to another absolute path for both.
 
 This builds and installs the Objective-C runtime and the Foundation, Application,
-Graphics, Devices, Network and Filesystem frameworks:
+Graphics, Devices, Audio, Network and Filesystem frameworks:
 
 * `lib/<target>/libpicofuse-objc-gcc.a`, `-foundation.a`, `-application.a`,
-  `-graphics.a`, `-devices.a`, `-network.a` and `-filesystem.a`, with a `pkg-config` file for each in
+  `-graphics.a`, `-devices.a`, `-audio.a`, `-network.a` and `-filesystem.a`, with a `pkg-config` file for each in
   `lib/<target>/pkgconfig/`. `<target>` is the board, or the host (e.g.
   `darwin-arm64`)
 * `include/runtime/`, `include/Foundation/`, `include/Application/`,
-  `include/Graphics/`, `include/Devices/`, `include/Network/` and
-  `include/Filesystem/` - their headers
-* `cmake/picofuse_objc.cmake` and `cmake/picofuse_objc_devices.cmake` - what a
-  program builds with
+  `include/Graphics/`, `include/Devices/`, `include/Audio/`, `include/Network/`
+  and `include/Filesystem/` - their headers
+* `cmake/picofuse_objc.cmake`, `cmake/picofuse_objc_devices.cmake` and
+  `cmake/picofuse_objc_embed.cmake` - what a program builds with
 * `examples/` and `tutorial/` - the [examples](examples), and the
   [tutorial](tutorial), whose links to them work in the installation too
 
