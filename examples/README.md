@@ -4,6 +4,8 @@ Small programs using the Application framework, and the Devices framework for br
 
 | Example | What it does | Mac | Linux | Pico boards |
 | --- | --- | --- | --- | --- |
+| [audioplayer](audioplayer) | Plays an eight-second MP3 clip built into it, printing the position every second, then quits | Yes, through SDL | Yes, through SDL | A Pimoroni Pico Audio Pack, on GP9–GP11 |
+| [audiostreamer](audiostreamer) | Plays an internet radio station's MP3 stream, FIP by default or an http:// URL given, until it's interrupted | Yes, through SDL | Yes, through SDL | A Pico W with a Pimoroni Pico Audio Pack, joining `WIFI_SSID` with `WIFI_PASSWORD` from the build's environment |
 | [blink](blink) | Blinks the board's LED until it's interrupted | No LED | Yes, with an `ACT` or `led0` LED, such as a Raspberry Pi, as root or with [a udev rule](#leds-on-linux) | Yes, every 250ms, until it's turned off |
 | [bricks](bricks) | A ball breaks bricks on a display until it's interrupted, and the wall's built again once they're gone. Dragging moves the ball, and Escape or closing the window quits | Yes, in a window | Yes, in a window, on the whole screen without a window system, or on a Waveshare e-paper HAT | A Pimoroni Pico Display Pack, Inky Pack or Presto, and a Qw/ST Pad |
 | [helloworld](helloworld) | Prints "Hello world", then quits | Yes | Yes | Yes |

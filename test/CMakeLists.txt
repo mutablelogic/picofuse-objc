@@ -598,6 +598,15 @@ objc_test(application_008
     LIBRARIES picofuse-objc-foundation picofuse-objc-application
 )
 
+# NXAudioPlayer: an MP3 played, again and stopped, and what isn't one, through SDL's
+# dummy driver on a host, or a Pimoroni Pico Audio Pack on a Pico - see audio_001/main.m
+objc_test(audio_001
+    audio_001/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-audio
+              picofuse-objc-devices
+    TESTRUNNER_TIMEOUT 60
+)
+
 # NXBuzzer: tones on a Presto's piezo, or GP2 on a Pico - see application_009/main.m
 objc_test(application_009
     application_009/main.m
@@ -823,6 +832,12 @@ foreach(_example IN LISTS _examples)
         picofuse_objc_devices(example_${_example} ${_devices})
     endif()
     picofuse_objc_link_managers(example_${_example} ${_frameworks})
+    # Files it builds in, as its CMakeLists.txt does with picofuse_objc_embed()
+    string(REGEX MATCHALL "picofuse_objc_embed\\([A-Za-z0-9_]+ +[^ )]+\\)" _embeds "${_cmake}")
+    foreach(_embed IN LISTS _embeds)
+        string(REGEX REPLACE "^picofuse_objc_embed\\([A-Za-z0-9_]+ +([^ )]+)\\)$" "\\1" _file "${_embed}")
+        picofuse_objc_embed(example_${_example} "${_dir}/${_file}")
+    endforeach()
 endforeach()
 if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME example_helloworld COMMAND example_helloworld)
