@@ -1,0 +1,125 @@
+# Builds and tests picofuse-objc on each pull request and push to main: picofuse
+# and picofuse-objc are built and installed for the host and tested there, and
+# built for one board, to catch what only breaks on a Pico. picofuse is built at
+# the branch of the same name, if it has one, so a change across both repos is
+# tested together, and otherwise at main.
+name: Test
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+# It only reads the repository
+permissions:
+    contents: read
+
+# A new push to a pull request cancels its earlier run
+concurrency:
+    group: test-${{ github.ref }}
+    cancel-in-progress: true
+
+env:
+    PREFIX: /opt/picofuse
+    LLVM_ARM_VERSION: 19.1.5
+    BOARD: pico2_w
+
+jobs:
+    test:
+        name: ${{ matrix.host }}
+        runs-on: ${{ matrix.runner }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - host: linux-amd64
+                      runner: ubuntu-26.04
+                      llvm: Linux-x86_64
+                    - host: darwin-arm64
+                      runner: macos-15
+                      llvm: Darwin-universal
+        steps:
+            - name: Check out picofuse-objc
+              uses: actions/checkout@v7
+              with:
+                  path: picofuse-objc
+                  fetch-depth: 0
+
+            - name: Choose picofuse's branch
+              env:
+                  BRANCH: ${{ github.head_ref || github.ref_name }}
+              run: |
+                  # ls-remote matches the end of a ref, so feature/foo matches foo: the
+                  # whole ref has to be the branch
+                  if git ls-remote --heads https://github.com/mutablelogic/picofuse "refs/heads/$BRANCH" |
+                      cut -f2 | grep -qxF "refs/heads/$BRANCH"; then
+                      ref="$BRANCH"
+                  else
+                      ref=main
+                  fi
+                  echo "picofuse at $ref"
+                  echo "PICOFUSE_REF=$ref" >> "$GITHUB_ENV"
+
+            - name: Check out picofuse
+              uses: actions/checkout@v7
+              with:
+                  repository: mutablelogic/picofuse
+                  ref: ${{ env.PICOFUSE_REF }}
+                  path: picofuse
+
+            - name: Install packages (Linux)
+              if: runner.os == 'Linux'
+              # Ubuntu's mirrors for x86 runners often refuse a package for a while, so
+              # it's tried again after a pause
+              run: |
+                  for attempt in 1 2 3 4 5; do
+                      sudo apt-get -o Acquire::Retries=5 update -qq &&
+                      sudo apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends \
+                          build-essential cmake pkgconf python3 gobjc libssl-dev libusb-1.0-0-dev \
+                          libsdl3-dev linux-libc-dev libsystemd-dev \
+                          gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib &&
+                      exit 0
+                      echo "Attempt $attempt failed, trying again in a minute"
+                      sleep 60
+                  done
+                  exit 1
+
+            - name: Install packages (Mac)
+              if: runner.os == 'macOS'
+              run: |
+                  brew install gcc openssl@3 libusb pkgconf sdl3
+                  brew install --cask gcc-arm-embedded
+
+            # Objective-C for a board is compiled with LLVM, and linked with the Arm GNU
+            # toolchain
+            - name: Install LLVM Embedded Toolchain for Arm
+              run: |
+                  name="LLVM-ET-Arm-${LLVM_ARM_VERSION}-${{ matrix.llvm }}"
+                  url="https://github.com/ARM-software/LLVM-embedded-toolchain-for-Arm/releases/download/release-${LLVM_ARM_VERSION}"
+                  if [ "$RUNNER_OS" = macOS ]; then
+                      curl -fsSL -o /tmp/llvm.dmg "${url}/${name}.dmg"
+                      hdiutil attach -quiet -nobrowse -mountpoint /tmp/llvm /tmp/llvm.dmg
+                      sudo cp -R "/tmp/llvm/${name}" /opt/
+                      hdiutil detach -quiet /tmp/llvm
+                  else
+                      curl -fsSL -o /tmp/llvm.tar.xz "${url}/${name}.tar.xz"
+                      sudo tar -xJf /tmp/llvm.tar.xz -C /opt
+                  fi
+                  echo "LLVM_ARM_TOOLCHAIN=/opt/${name}" >> "$GITHUB_ENV"
+
+            - name: Make the prefix
+              run: sudo mkdir -p "$PREFIX" && sudo chown "$(id -u):$(id -g)" "$PREFIX"
+
+            - name: Build and install for the host
+              run: |
+                  make -C picofuse install PREFIX="$PREFIX"
+                  make -C picofuse-objc install PREFIX="$PREFIX"
+
+            - name: Test
+              working-directory: picofuse-objc/build/host
+              run: ctest --timeout 120 --output-on-failure
+
+            - name: Build for ${{ env.BOARD }}
+              run: |
+                  make -C picofuse install PICO_BOARD="$BOARD" PREFIX="$PREFIX"
+                  make -C picofuse-objc PICO_BOARD="$BOARD" PREFIX="$PREFIX"
