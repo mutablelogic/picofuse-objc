@@ -101,28 +101,28 @@ jobs:
             # above: picofuse warns if one isn't found, and leaves it out
             - name: Build and install for the host
               run: |
-                  make -C picofuse install BUILD_DIR=build PREFIX="$PREFIX"
-                  make -C picofuse-objc install BUILD_DIR=build PREFIX="$PREFIX"
+                  make -C picofuse install PREFIX="$PREFIX"
+                  make -C picofuse-objc install PREFIX="$PREFIX"
 
             - name: Test picofuse-objc
-              working-directory: picofuse-objc/build
+              working-directory: picofuse-objc/build/host
               run: ctest --timeout 120 --output-on-failure
 
             - name: Build the installed examples for the host
               run: |
-                  cmake -S "$PREFIX/examples" -B build-examples
-                  cmake --build build-examples
+                  cmake -S "$PREFIX/examples" -B build/examples/host
+                  cmake --build build/examples/host
 
             - name: Build and install for the boards
               run: |
                   grep -v '^#' picofuse-objc/boards.txt | while read -r board; do
                       [ -n "$board" ] || continue
                       echo "::group::$board"
-                      make -C picofuse install BUILD_DIR="build-$board" PICO_BOARD="$board" PREFIX="$PREFIX"
-                      make -C picofuse-objc install BUILD_DIR="build-$board" PICO_BOARD="$board" PREFIX="$PREFIX"
-                      cmake -S "$PREFIX/examples" -B "build-examples-$board" -D DEVICES="$board" \
+                      make -C picofuse install PICO_BOARD="$board" PREFIX="$PREFIX"
+                      make -C picofuse-objc install PICO_BOARD="$board" PREFIX="$PREFIX"
+                      cmake -S "$PREFIX/examples" -B "build/examples/$board" -D DEVICES="$board" \
                           -D LLVM_ARM_TOOLCHAIN="$LLVM_ARM_TOOLCHAIN"
-                      cmake --build "build-examples-$board"
+                      cmake --build "build/examples/$board"
                       echo "::endgroup::"
                   done
 

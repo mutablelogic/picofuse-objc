@@ -1,6 +1,6 @@
-# Build directory, and the prefix that picofuse is installed in, which this is
-# also installed into
-BUILD_DIR ?= build
+# Build directory, build/host or build/<board>, and the prefix that picofuse is
+# installed in, which this is also installed into
+BUILD_DIR ?= build/$(or ${PICO_BOARD},host)
 PREFIX ?= /opt/picofuse
 CMAKE_BUILD_TYPE ?= Release
 
@@ -56,7 +56,7 @@ install: build
 
 .PHONY: clean
 clean:
-	@rm -rf ${BUILD_DIR}
+	@rm -rf build
 
 ###############################################################################
 # DOCUMENTATION
