@@ -16,7 +16,7 @@
 
 int main(int argc, char *argv[]) {
   return NXApplicationMain(argc, argv,
-                           NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB |
-                               NXApplicationFeatureDevices,
+                           NXApplicationFeatureMulticore | NXApplicationFeatureSignals |
+                               NXApplicationFeatureStdioUSB | NXApplicationFeatureDevices,
                            [AudioStreamer class]);
 }

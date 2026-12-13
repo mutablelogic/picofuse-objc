@@ -23,7 +23,8 @@
 
 int main(int argc, char *argv[]) {
   return NXApplicationMain(argc, argv,
-                           NXApplicationFeatureSignals | NXApplicationFeatureStdioUSB |
-                               NXApplicationFeatureDevices | NXApplicationFeatureFiles,
+                           NXApplicationFeatureMulticore | NXApplicationFeatureSignals |
+                               NXApplicationFeatureStdioUSB | NXApplicationFeatureDevices |
+                               NXApplicationFeatureFiles,
                            [Slideshow class]);
 }
