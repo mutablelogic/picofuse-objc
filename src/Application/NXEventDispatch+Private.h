@@ -22,8 +22,8 @@
 // It's been sent
 - (void)leave:(id)previous;
 
-// Until none is being sent, unless this thread is sending one, as it would wait for
-// itself
+// Until none is being sent, unless this thread is sending one, even with another
+// source's message sent from it, as it would wait for itself
 - (void)wait;
 
 @end

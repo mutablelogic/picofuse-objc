@@ -1,7 +1,11 @@
 #include "NXEventDispatch+Private.h"
 
-// The dispatch whose message this thread is sending, if it is
-static __thread NXEventDispatch *sending = nil;
+// The dispatches whose messages this thread is sending, innermost last: a message can
+// send another, as when a lookup's result goes to a connection, which sends its target
+// one
+#define NESTED 8
+static __thread NXEventDispatch *sending[NESTED];
+static __thread unsigned depth = 0;
 
 @implementation NXEventDispatch
 
@@ -26,22 +30,32 @@ static __thread NXEventDispatch *sending = nil;
   [_condition lock];
   _sending++;
   [_condition unlock];
-  id previous = sending;
-  sending = self;
+  if (depth >= NESTED) {
+    sys_panicf("-[NXEventDispatch enter]: more than %d messages nested", NESTED);
+  }
+  id previous = depth > 0 ? sending[depth - 1] : nil;
+  sending[depth++] = self;
   return previous;
 }
 
 - (void)leave:(id)previous {
-  sending = previous;
+  (void)previous;
+  if (depth > 0) {
+    sending[--depth] = nil;
+  }
   [_condition lock];
   _sending--;
   [_condition broadcast];
   [_condition unlock];
 }
 
+// Not if this thread's sending one of its messages, at any depth, as it would wait for
+// itself
 - (void)wait {
-  if (sending == self) {
-    return;
+  for (unsigned i = 0; i < depth; i++) {
+    if (sending[i] == self) {
+      return;
+    }
   }
   [_condition lock];
   while (_sending > 0) {

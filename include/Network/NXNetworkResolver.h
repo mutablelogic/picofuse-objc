@@ -45,6 +45,8 @@
   void *_device;        ///< picofuse's HID device while it's attached, or NULL
   uint32_t _ids[4];     ///< The lookups waiting, or 0
   NXString *_hosts[4];  ///< Their names, retained
+  id _targets[4];       ///< What each is sent to, retained, or nil for the target
+  SEL _selectors[4];    ///< And its selector
   id _dispatch;         ///< The messages it's sending
 }
 

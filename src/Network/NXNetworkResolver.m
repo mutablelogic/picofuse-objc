@@ -72,31 +72,8 @@ static NXNetworkResolver *shared_resolver = nil;
   return [self lookupHost:host IPv6:NO];
 }
 
-// Its id's kept with its name under the lock, so its result, which may come at
-// once, waits for it
 - (BOOL)lookupHost:(NXString *)host IPv6:(BOOL)ipv6 {
-  if (host == nil) {
-    return NO;
-  }
-  BOOL started = NO;
-  @synchronized(self) {
-    int slot = -1;
-    for (int i = 0; i < LOOKUPS && slot < 0; i++) {
-      if (_ids[i] == 0) {
-        slot = i;
-      }
-    }
-    if (_device != NULL && slot >= 0) {
-      uint32_t id = net_dns_lookup(_dns, [host cStr],
-                                   ipv6 ? net_addr_family_v6 : net_addr_family_v4);
-      if (id != 0) {
-        _ids[slot] = id;
-        _hosts[slot] = [host copy];
-        started = YES;
-      }
-    }
-  }
-  return started;
+  return [self lookupHost:host IPv6:ipv6 target:nil selector:NULL] != 0;
 }
 
 - (BOOL)isAttached {
@@ -109,10 +86,64 @@ static NXNetworkResolver *shared_resolver = nil;
 
 @end
 
+@implementation NXNetworkResolver (Lookup)
+
+// Its id's kept with its name under the lock, so its result, which may come at
+// once, waits for it
+- (uint32_t)lookupHost:(NXString *)host
+                  IPv6:(BOOL)ipv6
+                target:(id)target
+              selector:(SEL)selector {
+  if (host == nil) {
+    return 0;
+  }
+  uint32_t id = 0;
+  @synchronized(self) {
+    int slot = -1;
+    for (int i = 0; i < LOOKUPS && slot < 0; i++) {
+      if (_ids[i] == 0) {
+        slot = i;
+      }
+    }
+    if (_device != NULL && slot >= 0) {
+      id = net_dns_lookup(_dns, [host cStr],
+                          ipv6 ? net_addr_family_v6 : net_addr_family_v4);
+      if (id != 0) {
+        _ids[slot] = id;
+        _hosts[slot] = [host copy];
+        _targets[slot] = [target retain];
+        _selectors[slot] = selector;
+      }
+    }
+  }
+  return id;
+}
+
+- (void)cancelLookup:(uint32_t)lookup {
+  id target = nil;
+  @synchronized(self) {
+    for (int i = 0; i < LOOKUPS && lookup != 0; i++) {
+      if (_ids[i] == lookup) {
+        net_dns_cancel(_dns, _ids[i]);
+        _ids[i] = 0;
+        [_hosts[i] release];
+        _hosts[i] = nil;
+        target = _targets[i];
+        _targets[i] = nil;
+        _selectors[i] = NULL;
+      }
+    }
+  }
+  [target release];
+}
+
+@end
+
 @implementation NXNetworkResolver (Private)
 
 // Lookups waiting end, without results
 - (void)cancelLookups {
+  id targets[LOOKUPS] = {nil};
   @synchronized(self) {
     for (int i = 0; i < LOOKUPS; i++) {
       if (_ids[i] != 0) {
@@ -120,8 +151,14 @@ static NXNetworkResolver *shared_resolver = nil;
         _ids[i] = 0;
         [_hosts[i] release];
         _hosts[i] = nil;
+        targets[i] = _targets[i];
+        _targets[i] = nil;
+        _selectors[i] = NULL;
       }
     }
+  }
+  for (int i = 0; i < LOOKUPS; i++) {
+    [targets[i] release];
   }
 }
 
@@ -181,9 +218,18 @@ static NXNetworkResolver *shared_resolver = nil;
       return;
     }
     NXString *host = [_hosts[slot] autorelease];
+    // A lookup with its own target is sent there, and not to the resolver's
+    target = [_targets[slot] autorelease];
+    selector = _selectors[slot];
     _ids[slot] = 0;
     _hosts[slot] = nil;
-    if (_target == nil) {
+    _targets[slot] = nil;
+    _selectors[slot] = NULL;
+    if (target == nil) {
+      target = _target;
+      selector = _selector;
+    }
+    if (target == nil) {
       return;
     }
     NXArray *addresses = [NXArray array];
@@ -197,8 +243,7 @@ static NXNetworkResolver *shared_resolver = nil;
     if (e == nil) {
       return;
     }
-    target = [_target retain];
-    selector = _selector;
+    [target retain];
     previous = [_dispatch enter];
   }
   void (*imp)(void) = (void (*)(void))objc_msg_lookup(target, selector);
