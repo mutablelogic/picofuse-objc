@@ -5,7 +5,8 @@
 // NXStream's closed once it's given; played again, five times over, and stopped; and
 // what isn't an MP3 fails, and the target releases the player, which goes once the
 // event's done. A stream which is closed, or none, isn't played, nor a target without a
-// selector. Where there's no output, as without SDL, there's nothing to test.
+// selector. It's all run twice, on one worker and then on every core. Where there's no
+// output, as without SDL, there's nothing to test.
 #include <Audio/Audio.h>
 #include <Devices/Devices.h>
 #include <picofuse/hw.h>
@@ -23,6 +24,7 @@
 @public
   NXAudioOutput *output;
   NXAudioPlayer *player;
+  NXTimer *timeout; // invalidated before it terminates, so it's not in the next run
   NXAudioState told[16]; // the changes, in order
   unsigned tells;
   unsigned step; // 0 played, 1 played again and stopped, 2 not an MP3
@@ -35,41 +37,50 @@
 
 - (void)fail:(NXTimer *)timer {
   (void)timer;
-  sys_printf("[audio_001] timed out at step %u, %u changes\n", step, tells);
-  [[NXApplication sharedApplication] terminateWithStatus:1];
+  @synchronized(self) {
+    sys_printf("[audio_001] timed out at step %u, %u changes\n", step, tells);
+    [[NXApplication sharedApplication] terminateWithStatus:1];
+  }
 }
 
 - (void)stop:(NXTimer *)timer {
   (void)timer;
-  [player stop];
-  test_assert([player state] == NXAudioStopped);
+  @synchronized(self) {
+    [player stop];
+    test_assert([player state] == NXAudioStopped);
+  }
 }
 
 - (void)changed:(NXAudioPlayer *)sender {
-  test_assert(sender == player && tells < 16);
-  NXAudioState state = [sender state];
-  told[tells++] = state;
-  if (step == 0 && state == NXAudioEnded) {
-    position = [sender position];
-    duration = [sender duration];
-    underruns = [sender underruns];
-    step = 1;
-    // Each instead of the last, which the player closes, so none is kept
-    for (int i = 0; i < 5; i++) {
-      test_assert([player playStream:[NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len]]);
+  // Each change is its own event, which may be on another core
+  @synchronized(self) {
+    test_assert(sender == player && tells < 16);
+    NXAudioState state = [sender state];
+    told[tells++] = state;
+    if (step == 0 && state == NXAudioEnded) {
+      position = [sender position];
+      duration = [sender duration];
+      underruns = [sender underruns];
+      step = 1;
+      // Each instead of the last, which the player closes, so none is kept
+      for (int i = 0; i < 5; i++) {
+        NXStream *stream = [NXStream streamWithBytes:_vbr_mp3 length:_vbr_mp3_len];
+        test_assert([player playStream:stream]);
+      }
+      test_assert([[NXTimer timerWithInterval:200 * NXMillisecond
+                                      repeats:NO
+                                       target:self
+                                     selector:@selector(stop:)] schedule]);
+    } else if (step == 1 && state == NXAudioStopped) {
+      step = 2;
+      test_assert([player playStream:[NXStream streamWithString:@"this isn't an MP3"]]);
+    } else if (step == 2 && state == NXAudioFailed) {
+      // Released in its own event
+      [player release];
+      player = nil;
+      [timeout invalidate];
+      [[NXApplication sharedApplication] terminateWithStatus:0];
     }
-    test_assert([[NXTimer timerWithInterval:200 * NXMillisecond
-                                    repeats:NO
-                                     target:self
-                                   selector:@selector(stop:)] schedule]);
-  } else if (step == 1 && state == NXAudioStopped) {
-    step = 2;
-    test_assert([player playStream:[NXStream streamWithString:@"this isn't an MP3"]]);
-  } else if (step == 2 && state == NXAudioFailed) {
-    // Released in its own event
-    [player release];
-    player = nil;
-    [[NXApplication sharedApplication] terminateWithStatus:0];
   }
 }
 
@@ -91,14 +102,42 @@
   test_assert([player playStream:stream]);
   [stream close];
   test_assert([player state] == NXAudioPlaying);
-  test_assert([[NXTimer timerWithInterval:TIMEOUT_MS * NXMillisecond
-                                  repeats:NO
-                                   target:self
-                                 selector:@selector(fail:)] schedule]);
+  timeout = [NXTimer timerWithInterval:TIMEOUT_MS * NXMillisecond
+                               repeats:NO
+                                target:self
+                              selector:@selector(fail:)];
+  test_assert([timeout schedule]);
   (void)application;
 }
 
 @end
+
+// Plays it all with a number of workers, 0 for one on every core
+static void run(NXAudioOutput *output, uint8_t workers) {
+  Listener *listener = [Listener new];
+  listener->output = output;
+  NXApplication *application = [NXApplication sharedApplication];
+  [application setWorkers:workers];
+  [application setDelegate:listener];
+  test_assert([application run] == 0);
+  [application setDelegate:nil];
+
+  // Played to its end, then again and stopped, then failed
+  sys_printf("[audio_001] %u workers: %u changes, played %u of %u ms, %u underruns\n",
+             workers, listener->tells, NXDurationMilliseconds(listener->position),
+             NXDurationMilliseconds(listener->duration), listener->underruns);
+  static const NXAudioState expected[] = {NXAudioEnded, NXAudioPlaying, NXAudioStopped,
+                                          NXAudioPlaying, NXAudioFailed};
+  test_assert(listener->tells == 6 && listener->told[0] == NXAudioPlaying);
+  for (unsigned i = 0; i < 5; i++) {
+    test_assert(listener->told[i + 1] == expected[i]);
+  }
+  test_assert(NXDurationMilliseconds(listener->duration) == 1000);
+  test_assert(NXDurationMilliseconds(listener->position) >= 990);
+  test_assert(listener->underruns == 0);
+  test_assert(listener->player == nil);
+  [listener release];
+}
 
 test_main(0) {
   hw_init(); // as NXApplicationMain does
@@ -124,30 +163,10 @@ test_main(0) {
   test_assert([NXAudioPlayer playerWithOutput:output] == nil);
   test_assert([NXAudioPlayer playerWithOutput:nil] == nil);
 
-  Listener *listener = [Listener new];
-  listener->output = output;
-  NXApplication *application = [NXApplication sharedApplication];
-  [application setDelegate:listener];
-  test_assert([application run] == 0);
-  [application setDelegate:nil];
+  run(output, 1);
+  run(output, 0);
 
-  // Played to its end, then again and stopped, then failed
-  sys_printf("[audio_001] %u changes, played %u of %u ms, %u underruns\n",
-             listener->tells, NXDurationMilliseconds(listener->position),
-             NXDurationMilliseconds(listener->duration), listener->underruns);
-  static const NXAudioState expected[] = {NXAudioEnded, NXAudioPlaying, NXAudioStopped,
-                                          NXAudioPlaying, NXAudioFailed};
-  test_assert(listener->tells == 6 && listener->told[0] == NXAudioPlaying);
-  for (unsigned i = 0; i < 5; i++) {
-    test_assert(listener->told[i + 1] == expected[i]);
-  }
-  test_assert(NXDurationMilliseconds(listener->duration) == 1000);
-  test_assert(NXDurationMilliseconds(listener->position) >= 990);
-  test_assert(listener->underruns == 0);
-  test_assert(listener->player == nil);
-
-  // The player's gone, before its output, which goes once nothing plays through it
-  [listener release];
+  // The players are gone, before their output, which goes once nothing plays through it
   [output release];
   [pool release];
 }
