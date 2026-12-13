@@ -190,11 +190,8 @@ static BOOL next_byte(sys_iostream_t *conn, char *c) {
     return;
   }
 
-#if defined(SYSTEM_NAME_PICO)
-  _output = [[PimoroniAudioPack audioPack] retain];
-#else
-  _output = [[SDLAudio audio] retain];
-#endif
+  // The sound output the devices JSON describes
+  _output = [[[application deviceManager] audio] retain];
   _player = [[NXAudioPlayer alloc] initWithOutput:_output];
   if (_player == nil) {
     NXLog(@"No sound output");

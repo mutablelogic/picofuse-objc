@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <Audio/NXAudioOutput.h>
+#include <Devices/NXDeviceManager.h>
 
 /**
  * @brief Pimoroni's Pico Audio Pack, on a Pico: an I2S DAC with a line out and a
@@ -15,7 +16,7 @@
  *
  * \headerfile PimoroniAudioPack.h Devices/Devices.h
  */
-@interface PimoroniAudioPack : NXAudioOutput
+@interface PimoroniAudioPack : NXAudioOutput <NXAudioDevice>
 
 /**
  * @brief Returns the pack at 44.1 kHz, stereo, or nil if it isn't a Pico, or its pins

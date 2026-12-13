@@ -5,12 +5,22 @@
 
 static const char *names[] = {"stopped", "playing", "paused", "ended", "failed"};
 
-// Each change, and once it's ended or failed, it quits
+// The clip, from its start
+- (BOOL)play {
+  _plays++;
+  NXLog(@"Play %u", _plays);
+  return [_player playStream:[NXStream streamWithBytes:_clip_mp3 length:_clip_mp3_len]];
+}
+
+// Each change: once it's ended, it's played again, and if it fails, it quits
 - (void)changed:(NXAudioPlayer *)player {
   NXAudioState state = [player state];
   NXLog(@"%s", names[state]);
-  if (state == NXAudioEnded || state == NXAudioFailed) {
-    [[NXApplication sharedApplication] terminateWithStatus:state == NXAudioEnded ? 0 : 1];
+  if (state == NXAudioEnded && ![self play]) {
+    state = NXAudioFailed;
+  }
+  if (state == NXAudioFailed) {
+    [[NXApplication sharedApplication] terminateWithStatus:1];
   }
 }
 
@@ -21,11 +31,8 @@ static const char *names[] = {"stopped", "playing", "paused", "ended", "failed"}
 }
 
 - (void)applicationDidStart:(NXApplication *)application {
-#if defined(SYSTEM_NAME_PICO)
-  _output = [[PimoroniAudioPack audioPack] retain];
-#else
-  _output = [[SDLAudio audio] retain];
-#endif
+  // The sound output the devices JSON describes
+  _output = [[[application deviceManager] audio] retain];
   _player = [[NXAudioPlayer alloc] initWithOutput:_output];
   if (_player == nil) {
     NXLog(@"No sound output");
@@ -33,7 +40,10 @@ static const char *names[] = {"stopped", "playing", "paused", "ended", "failed"}
     return;
   }
   [_player setTarget:self selector:@selector(changed:)];
-  [_player playStream:[NXStream streamWithBytes:_clip_mp3 length:_clip_mp3_len]];
+  if (![self play]) {
+    [application terminateWithStatus:1];
+    return;
+  }
   [[NXTimer timerWithInterval:NXSecond repeats:YES target:self selector:@selector(tick:)]
       schedule];
 }

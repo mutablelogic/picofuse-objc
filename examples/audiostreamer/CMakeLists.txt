@@ -1,6 +1,6 @@
-# Plays an internet radio station's MP3 stream through a Pimoroni Pico Audio Pack on a
-# Pico W, or the default sound output on a Mac or Linux. Built as examples/helloworld
-# is. On a Pico W, WIFI_SSID and WIFI_PASSWORD from the build's environment are the
+# Plays an internet radio station's MP3 stream through the sound output in the JSON
+# file DEVICES names: host.json, or picolipo2xl.json for a Pimoroni Pico Audio Pack.
+# Built as examples/helloworld is. On a Pico W, WIFI_SSID and WIFI_PASSWORD from the build's environment are the
 # network it joins, and STREAMER_URL, if it's set, the station.
 cmake_minimum_required(VERSION 3.20)
 

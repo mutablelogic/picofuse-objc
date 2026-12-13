@@ -741,6 +741,22 @@ else()
     objc_test_add(filesystem_003 $<TARGET_FILE:filesystem_003>)
 endif()
 
+# The devices JSON's "audio": the first sound output of a list which can be had - see
+# devices_004/main.m
+objc_executable(devices_004
+    devices_004/main.m
+    LIBRARIES picofuse-objc-foundation picofuse-objc-application picofuse-objc-devices
+              picofuse-objc-audio
+)
+if(CMAKE_CROSSCOMPILING)
+    add_test(NAME devices_004
+        COMMAND ${TESTRUNNER} --timeout 30 ${_runner}
+                $<TARGET_FILE:devices_004>)
+    set_tests_properties(devices_004 PROPERTIES RESOURCE_LOCK board)
+else()
+    objc_test_add(devices_004 $<TARGET_FILE:devices_004>)
+endif()
+
 # NXApplicationMain: the command line, its features, --help, a bad flag, a class which
 # isn't a delegate, and on a host, a signal which terminates it. The last argument says
 # what's expected, and a Pico has no command line.

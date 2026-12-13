@@ -5,6 +5,7 @@
  */
 #pragma once
 #include <Application/Application.h>
+#include <Audio/NXAudioOutput.h>
 #include <Graphics/Graphics.h>
 
 /**
@@ -26,6 +27,15 @@
  * @ingroup Devices
  */
 @protocol NXDisplayDevice <NXDevice>
+@end
+
+/**
+ * @brief A sound output which NXDeviceManager can make, as "audio" in its description,
+ * such as an SDLAudio or a PimoroniAudioPack, whose settings are its "rate", in frames
+ * a second, 44100 without it, and "channels", 1 or 2, 2 without it.
+ * @ingroup Devices
+ */
+@protocol NXAudioDevice <NXDevice>
 @end
 
 /**
@@ -75,8 +85,9 @@
  * picofuse_objc_executable(), which links the classes it names with "@class", and no
  * others. On a host, --devices names a file which is merged over it.
  *
- * "display" is the display, an NXDisplayDevice, "board" the board, and "volumes" the
- * volumes the Filesystem framework's NXFileManager mounts. Every other key
+ * "display" is the display, an NXDisplayDevice, "audio" the sound output, an
+ * NXAudioDevice, "board" the board, and "volumes" the volumes the Filesystem framework's
+ * NXFileManager mounts. Every other key
  * is a device which sends input, an NXInputDevice, such as
  * "mouse": { "@class": "LinuxInput", "path": "/dev/input/event0" }, or a sensor, such as
  * "indoor": { "@class": "BME680Sensor" }, which the manager attaches to the application, and whose input, with the display's own, goes to the
@@ -96,6 +107,7 @@
 @private
   NXMap *_devices;     ///< The layers merged
   NXDisplay *_display; ///< The display, or nil
+  NXAudioOutput *_audio; ///< The sound output, or nil
   NXArray *_inputs;    ///< The other devices, which send input
   NXMap *_named;       ///< The same, by their keys
 }
@@ -124,7 +136,15 @@
 - (NXDisplay *)display;
 
 /**
- * @brief Returns the devices other than the display, which send input, such as a
+ * @brief Returns the sound output, such as for an NXAudioPlayer, or nil if there's
+ * none, or it can't be had, which is logged with what to check. It's released after
+ * -[NXApplicationDelegate applicationWillTerminate:signal:], where a player of it can
+ * be released first.
+ */
+- (NXAudioOutput *)audio;
+
+/**
+ * @brief Returns the devices other than the display and sound output, which send input, such as a
  * LinuxInput, which are attached to the application, so they're read while it runs.
  */
 - (NXArray *)inputs;
